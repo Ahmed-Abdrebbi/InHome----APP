@@ -1,6 +1,9 @@
 const express = require('express');
 const db = require('../config/db');
 const authRoutes = require('./authRoutes');
+const providerRoutes = require('./providerRoutes');
+const bookingRoutes = require('./bookingRoutes');
+const offerRoutes = require('./offerRoutes');
 
 const router = express.Router();
 
@@ -23,5 +26,8 @@ router.get('/health', async (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/providers', providerRoutes);
+router.use('/bookings', bookingRoutes);
+router.use('/offers', offerRoutes);
 
 module.exports = router;
