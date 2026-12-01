@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: inhome-postgres
+    restart: unless-stopped
+    env_file:
+      - ./inhome-backend/.env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-inhome}
+    ports:
+      - "${POSTGRES_PORT:-5436}:5432"
+    volumes:
+      - inhome_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-inhome}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  inhome_pgdata:

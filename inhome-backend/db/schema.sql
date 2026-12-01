@@ -1,0 +1,108 @@
+-- InHome.ma PostgreSQL Schema (snake_case columns)
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  email TEXT UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'CLIENT' CHECK (role IN ('CLIENT', 'WORKER', 'BOTH')),
+  avatar TEXT,
+  category TEXT,
+  is_online BOOLEAN NOT NULL DEFAULT FALSE,
+  rating NUMERIC(3, 2) NOT NULL DEFAULT 5.00,
+  total_reviews INTEGER NOT NULL DEFAULT 0,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
+  address TEXT,
+  bio TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  assigned_worker_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  category_id TEXT NOT NULL,
+  address TEXT NOT NULL,
+  latitude DOUBLE PRECISION NOT NULL,
+  longitude DOUBLE PRECISION NOT NULL,
+  proposed_price INTEGER NOT NULL CHECK (proposed_price > 0),
+  final_price INTEGER CHECK (final_price > 0),
+  description TEXT NOT NULL DEFAULT '',
+  tier TEXT NOT NULL DEFAULT 'STANDARD' CHECK (tier IN ('STANDARD', 'URGENT', 'ESTIMATE')),
+  service_types JSONB NOT NULL DEFAULT '[]'::jsonb,
+  material_included BOOLEAN NOT NULL DEFAULT FALSE,
+  photo_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (
+    status IN ('PENDING', 'MATCHED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'EXPIRED')
+  ),
+  cancel_reason TEXT,
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '15 minutes'),
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS offers (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  provider_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  price INTEGER NOT NULL CHECK (price > 0),
+  eta_minutes INTEGER NOT NULL DEFAULT 20 CHECK (eta_minutes > 0),
+  message TEXT NOT NULL DEFAULT '',
+  provider_distance_km DOUBLE PRECISION NOT NULL DEFAULT 1.5,
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (
+    status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN')
+  ),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (booking_id, provider_id)
+);
+
+CREATE TABLE IF NOT EXISTS booking_locations (
+  booking_id TEXT PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE,
+  worker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  latitude DOUBLE PRECISION NOT NULL,
+  longitude DOUBLE PRECISION NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  sender_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  sender_name TEXT NOT NULL,
+  text TEXT NOT NULL,
+  is_system BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS ratings (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  rater_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (booking_id, rater_id)
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  platform TEXT NOT NULL DEFAULT 'unknown',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_workers_online ON users (role, is_online, category);
+CREATE INDEX IF NOT EXISTS idx_bookings_status_category ON bookings (status, category_id, expires_at);
+CREATE INDEX IF NOT EXISTS idx_bookings_client ON bookings (client_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_worker ON bookings (assigned_worker_id, completed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_offers_booking ON offers (booking_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_messages_booking ON messages (booking_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_ratings_provider ON ratings (provider_id);
