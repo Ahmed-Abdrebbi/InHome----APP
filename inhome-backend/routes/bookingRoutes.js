@@ -1,6 +1,8 @@
 const express = require('express');
 const bookingController = require('../controllers/bookingController');
 const offerController = require('../controllers/offerController');
+const locationController = require('../controllers/locationController');
+const messageController = require('../controllers/messageController');
 const verifyToken = require('../middlewares/verifyToken');
 const requireRole = require('../middlewares/requireRole');
 const validateRequest = require('../middlewares/validateRequest');
@@ -51,6 +53,37 @@ function validateSendOffer(req) {
   return Object.keys(fields).length > 0 ? fields : null;
 }
 
+function validateStatus(req) {
+  const fields = {};
+  const { status } = req.body || {};
+  const allowed = ['EN_ROUTE', 'ARRIVED', 'IN_PROGRESS', 'COMPLETED'];
+  if (!status || !allowed.includes(status)) {
+    fields.status = `Statut invalide. Valeurs acceptées: ${allowed.join(', ')}.`;
+  }
+  return Object.keys(fields).length > 0 ? fields : null;
+}
+
+function validateLocation(req) {
+  const fields = {};
+  const { latitude, longitude } = req.body || {};
+  if (latitude === undefined || Number.isNaN(Number(latitude))) {
+    fields.latitude = 'Latitude valide requise.';
+  }
+  if (longitude === undefined || Number.isNaN(Number(longitude))) {
+    fields.longitude = 'Longitude valide requise.';
+  }
+  return Object.keys(fields).length > 0 ? fields : null;
+}
+
+function validateMessage(req) {
+  const fields = {};
+  const { text } = req.body || {};
+  if (!text || typeof text !== 'string' || !text.trim()) {
+    fields.text = 'Message requis.';
+  }
+  return Object.keys(fields).length > 0 ? fields : null;
+}
+
 router.use(verifyToken);
 
 router.post('/', requireRole('CLIENT'), validateRequest(validateCreateBooking), bookingController.create);
@@ -59,6 +92,20 @@ router.get('/nearby', requireRole('WORKER'), bookingController.getNearby);
 router.get('/:id', bookingController.getById);
 router.patch('/:id', requireRole('CLIENT'), bookingController.updatePrice);
 router.patch('/:id/cancel', bookingController.cancel);
+router.patch('/:id/status', validateRequest(validateStatus), bookingController.updateStatus);
+
+// Live location
+router.post(
+  '/:id/location',
+  requireRole('WORKER'),
+  validateRequest(validateLocation),
+  locationController.updateLocation
+);
+router.get('/:id/location', locationController.getLocation);
+
+// Chat messages
+router.get('/:id/messages', messageController.getMessages);
+router.post('/:id/messages', validateRequest(validateMessage), messageController.sendMessage);
 
 // Offers scoped to a booking
 router.get('/:id/offers', offerController.getForBooking);

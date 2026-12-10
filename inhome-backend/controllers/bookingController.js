@@ -34,6 +34,15 @@ async function cancel(req, res) {
   res.json(booking);
 }
 
+async function updateStatus(req, res) {
+  const booking = await bookingService.updateBookingStatus(
+    req.params.id,
+    req.user,
+    req.body.status
+  );
+  res.json(booking);
+}
+
 module.exports = {
   create,
   getMine,
@@ -41,4 +50,5 @@ module.exports = {
   getById,
   updatePrice,
   cancel,
+  updateStatus,
 };
