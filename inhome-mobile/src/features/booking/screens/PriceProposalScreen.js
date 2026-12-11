@@ -23,6 +23,7 @@ import Svg, {
 import { MaterialIcons } from '@expo/vector-icons';
 import { majorelleTheme } from '../../../core/theme/themes/majorelle';
 import { tokens } from '../../../core/theme/tokens';
+import { useBookingStore } from '../store/useBookingStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -36,7 +37,9 @@ export default function PriceProposalScreen({ navigation, route }) {
     : "Plomberie — Fuite d'eau";
 
   const [selectedTier, setSelectedTier] = useState('standard'); // 'standard' | 'urgent' | 'diagnostic'
-  const [proposedPrice, setProposedPrice] = useState(80);
+  const [proposedPrice, setProposedPrice] = useState(storeDraft?.proposedPrice || 80);
+  const storeDraft = useBookingStore((s) => s.draft);
+  const updateStoreDraft = useBookingStore((s) => s.updateDraft);
   const [submitState, setSubmitState] = useState('idle'); // 'idle' | 'broadcasting' | 'notified'
 
   const pulseAnim = useRef(new Animated.Value(0)).current;
@@ -84,12 +87,12 @@ export default function PriceProposalScreen({ navigation, route }) {
 
   const handleDecrement = () => {
     setSelectedTier('standard');
-    setProposedPrice((prev) => (prev > 40 ? prev - 10 : prev));
+    setProposedPrice((prev) => { const next = ((prev) => (prev > 40 ? prev - 10 : prev))(prev); updateStoreDraft({ proposedPrice: next }); return next; });
   };
 
   const handleIncrement = () => {
     setSelectedTier('standard');
-    setProposedPrice((prev) => (prev < 350 ? prev + 10 : prev));
+    setProposedPrice((prev) => { const next = ((prev) => (prev < 350 ? prev + 10 : prev))(prev); updateStoreDraft({ proposedPrice: next }); return next; });
   };
 
   const handleFindArtisan = () => {

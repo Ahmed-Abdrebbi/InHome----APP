@@ -1,3 +1,4 @@
+import { useBookingStore } from '../store/useBookingStore';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -37,7 +38,9 @@ export default function RequestDetailsScreen({ navigation, route }) {
     "Fuite d'eau sous l'évier depuis hier"
   );
   const [isEditingDesc, setIsEditingDesc] = useState(false);
-  const [proposedPrice, setProposedPrice] = useState(80);
+  const [proposedPrice, setProposedPrice] = useState(storeDraft?.proposedPrice || 80);
+  const storeDraft = useBookingStore((s) => s.draft);
+  const updateStoreDraft = useBookingStore((s) => s.updateDraft);
   const [submitState, setSubmitState] = useState('idle'); // 'idle' | 'searching' | 'found'
 
   const haloScaleAnim = useRef(new Animated.Value(0.75)).current;
@@ -103,11 +106,11 @@ export default function RequestDetailsScreen({ navigation, route }) {
   }, [haloScaleAnim, haloOpacityAnim, liveDotOpacity, plumberFloatAnim]);
 
   const handleDecreasePrice = () => {
-    setProposedPrice((prev) => (prev > 50 ? prev - 10 : prev));
+    setProposedPrice((prev) => { const next = ((prev) => (prev > 50 ? prev - 10 : prev))(prev); updateStoreDraft({ proposedPrice: next }); return next; });
   };
 
   const handleIncreasePrice = () => {
-    setProposedPrice((prev) => (prev < 300 ? prev + 10 : prev));
+    setProposedPrice((prev) => { const next = ((prev) => (prev < 300 ? prev + 10 : prev))(prev); updateStoreDraft({ proposedPrice: next }); return next; });
   };
 
   const handleFindArtisan = () => {
@@ -617,7 +620,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
                     navigation.navigate('BidPriceModal', {
                       price: proposedPrice,
                       onConfirmPrice: ({ price }) => {
-                        setProposedPrice(price);
+                        setProposedPrice(price); updateStoreDraft({ proposedPrice: price });
                       },
                     })
                   }

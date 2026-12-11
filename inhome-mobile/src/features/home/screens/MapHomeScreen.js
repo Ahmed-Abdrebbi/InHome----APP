@@ -18,6 +18,7 @@ import Svg, { Defs, Pattern, Path, Circle, Rect } from 'react-native-svg';
 import { MaterialIcons } from '@expo/vector-icons';
 import { majorelleTheme } from '../../../core/theme/themes/majorelle';
 import { tokens } from '../../../core/theme/tokens';
+import { useBookingStore } from '../../booking/store/useBookingStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -91,6 +92,7 @@ const SAVED_ADDRESSES = [
 
 export default function MapHomeScreen({ navigation, userName = 'Ahmed' }) {
   const { colors } = majorelleTheme;
+  const { updateDraft } = useBookingStore();
   const insets = useSafeAreaInsets();
 
   const [selectedServiceId, setSelectedServiceId] = useState('plumbing');
