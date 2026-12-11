@@ -11,17 +11,17 @@ const themes = {
 };
 
 const ThemeContext = createContext({
-  theme: tomatoTheme,
-  themeId: 'tomato',
+  theme: majorelleTheme,
+  themeId: 'majorelle',
   setThemeId: () => {},
   tokens: { Spacing, Radius, Typography, Shadows },
 });
 
 export const ThemeProvider = ({ children, initialTheme = ENV.THEME }) => {
-  const [themeId, setThemeId] = useState(themes[initialTheme] ? initialTheme : 'tomato');
+  const [themeId, setThemeId] = useState(themes[initialTheme] ? initialTheme : 'majorelle');
 
   const value = useMemo(() => {
-    const activeColors = themes[themeId] || tomatoTheme;
+    const activeColors = themes[themeId] || majorelleTheme;
     return {
       theme: activeColors,
       themeId,
