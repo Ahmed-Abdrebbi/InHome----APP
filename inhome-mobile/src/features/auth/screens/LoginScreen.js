@@ -1,5 +1,5 @@
 // File: src/features/auth/screens/LoginScreen.js
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,29 +9,22 @@ import {
   Pressable,
   Image,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
   Alert,
-  Dimensions,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, Pattern, Line, G, Rect } from "react-native-svg";
-import { MaterialIcons } from "@expo/vector-icons";
-import { tokens } from "../../../core/theme/tokens";
-import { useAuthStore } from "../store/useAuthStore";
-import { useSettingsStore } from "../../account/store/useSettingsStore";
-import { ROUTES } from "../../../app/navigation/routes";
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialIcons } from '@expo/vector-icons';
+import { tokens } from '../../../core/theme/tokens';
+import { useAuthStore } from '../store/useAuthStore';
+import { useSettingsStore } from '../../account/store/useSettingsStore';
+import { ROUTES } from '../../../app/navigation/routes';
 
 function normalizeMoroccanPhone(raw) {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("212") && digits.length === 12) {
-    return "0" + digits.slice(3);
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('212') && digits.length === 12) {
+    return '0' + digits.slice(3);
   }
-  if (digits.length === 9 && (digits.startsWith("6") || digits.startsWith("7") || digits.startsWith("5"))) {
-    return "0" + digits;
+  if (digits.length === 9 && (digits.startsWith('6') || digits.startsWith('7') || digits.startsWith('5'))) {
+    return '0' + digits;
   }
   return digits;
 }
@@ -41,14 +34,14 @@ export default function LoginScreen({ navigation }) {
   const { login, status, error } = useAuthStore();
   const { setActiveMode, setHasSeenOnboarding } = useSettingsStore();
 
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [focusedField, setFocusedField] = useState(null);
   const [logoError, setLogoError] = useState(false);
 
-  const isLoading = status === "loading";
+  const isLoading = status === 'loading';
 
   const handleBack = async () => {
     if (navigation.canGoBack()) {
@@ -63,211 +56,185 @@ export default function LoginScreen({ navigation }) {
     const normalizedPhone = normalizeMoroccanPhone(phone);
 
     if (!normalizedPhone || normalizedPhone.length < 10) {
-      setLocalError("Veuillez saisir un numéro de téléphone valide.");
+      setLocalError('Veuillez saisir un numéro de téléphone valide.');
       return;
     }
     if (!password || password.length < 4) {
-      setLocalError("Veuillez saisir votre mot de passe.");
+      setLocalError('Veuillez saisir votre mot de passe.');
       return;
     }
 
     try {
       const res = await login({ phone: normalizedPhone, password });
       if (res?.user?.role) {
-        await setActiveMode(res.user.role === "worker" ? "worker" : "client");
+        await setActiveMode(res.user.role === 'worker' ? 'worker' : 'client');
       }
     } catch (e) {
-      setLocalError(e?.message || "Numéro de téléphone ou mot de passe incorrect.");
+      setLocalError(e?.message || 'Numéro de téléphone ou mot de passe incorrect.');
     }
   };
 
   const handleForgotPassword = () => {
     Alert.alert(
-      "Mot de passe oublié",
-      "Contactez le support InHome.ma ou réinitialisez votre code via SMS."
+      'Mot de passe oublié',
+      'Contactez le support InHome.ma ou réinitialisez votre code via SMS.'
     );
   };
 
   const displayError = localError || error;
 
   return (
-    <View style={styles.root}>
+    <View
+      style={[
+        styles.root,
+        {
+          paddingTop: Math.max(insets.top, 20) + 8,
+          paddingBottom: Math.max(insets.bottom, 20) + 12,
+        },
+      ]}
+    >
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <View pointerEvents="none" style={styles.zelligeLayer}>
-        <Svg width={SCREEN_WIDTH} height={SCREEN_HEIGHT}>
-          <Defs>
-            <Pattern id="zellige-login-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-              <G>
-                <Line x1="0" y1="0" x2="28" y2="28" stroke="rgba(255, 179, 0, 0.035)" strokeWidth="1" />
-                <Line x1="28" y1="0" x2="0" y2="28" stroke="rgba(255, 179, 0, 0.035)" strokeWidth="1" />
-                <Line x1="0" y1="0" x2="28" y2="0" stroke="rgba(221, 225, 255, 0.025)" strokeWidth="1" />
-                <Line x1="0" y1="0" x2="0" y2="28" stroke="rgba(221, 225, 255, 0.025)" strokeWidth="1" />
-              </G>
-            </Pattern>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#zellige-login-grid)" />
-        </Svg>
+      <View style={styles.header}>
+        <Pressable
+          onPress={handleBack}
+          accessibilityLabel="Retour"
+          style={({ pressed }) => [styles.backBtn, pressed && styles.pressedScale95]}
+        >
+          <MaterialIcons name="arrow-back" size={22} color="#DDE1FF" />
+        </Pressable>
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={[
-            styles.scrollContainer,
-            {
-              paddingTop: Math.max(insets.top, 16) + 8,
-              paddingBottom: Math.max(insets.bottom, 20) + 12,
-            },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.header}>
-            <Pressable
-              onPress={handleBack}
-              accessibilityLabel="Retour"
-              style={({ pressed }) => [styles.backBtn, pressed && styles.pressedScale95]}
+      <View style={styles.mainContent}>
+        <View style={styles.heroBlock}>
+          {!logoError ? (
+            <Image
+              source={require('../../../../assets/icon.png')}
+              style={styles.logo}
+              resizeMode="contain"
+              onError={() => setLogoError(true)}
+            />
+          ) : (
+            <View style={styles.logoFallback}>
+              <MaterialIcons name="home-repair-service" size={26} color="#FFB300" />
+              <Text style={styles.logoFallbackText}>InHome.ma</Text>
+            </View>
+          )}
+
+          <Text style={styles.headline}>Content de vous revoir</Text>
+          <Text style={styles.subtitle}>Connectez-vous pour continuer.</Text>
+        </View>
+
+        {displayError ? (
+          <View style={styles.errorBox}>
+            <MaterialIcons name="error-outline" size={18} color="#FFB4AB" />
+            <Text style={styles.errorText}>{displayError}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.form}>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Téléphone</Text>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedField === 'phone' && styles.inputContainerFocused,
+              ]}
             >
-              <MaterialIcons name="arrow-back" size={22} color="#DDE1FF" />
+              <View style={styles.prefixBox}>
+                <Text style={styles.flagEmoji}>🇲🇦</Text>
+                <Text style={styles.prefixText}>+212</Text>
+              </View>
+              <TextInput
+                style={styles.phoneInput}
+                value={phone}
+                onChangeText={setPhone}
+                onFocus={() => setFocusedField('phone')}
+                onBlur={() => setFocusedField(null)}
+                placeholder="6 12 34 56 78"
+                placeholderTextColor="#9E8E78"
+                keyboardType="phone-pad"
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!isLoading}
+              />
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Mot de passe</Text>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedField === 'password' && styles.inputContainerFocused,
+              ]}
+            >
+              <MaterialIcons name="lock-outline" size={20} color="#9E8E78" style={styles.leftIcon} />
+              <TextInput
+                style={styles.passwordInput}
+                value={password}
+                onChangeText={setPassword}
+                onFocus={() => setFocusedField('password')}
+                onBlur={() => setFocusedField(null)}
+                placeholder="Mot de passe"
+                placeholderTextColor="#9E8E78"
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!isLoading}
+              />
+              <Pressable
+                onPress={() => setShowPassword((prev) => !prev)}
+                hitSlop={8}
+                accessibilityLabel="Afficher le mot de passe"
+                style={styles.eyeBtn}
+              >
+                <MaterialIcons
+                  name={showPassword ? 'visibility-off' : 'visibility'}
+                  size={20}
+                  color="#9E8E78"
+                />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.forgotRow}>
+            <Pressable onPress={handleForgotPassword} hitSlop={8}>
+              <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
             </Pressable>
           </View>
 
-          <View style={styles.mainContent}>
-            <View style={styles.heroBlock}>
-              {!logoError ? (
-                <Image
-                  source={require("../../../../assets/icon.png")}
-                  style={styles.logo}
-                  resizeMode="contain"
-                  onError={() => setLogoError(true)}
-                />
-              ) : (
-                <View style={styles.logoFallback}>
-                  <MaterialIcons name="home-repair-service" size={26} color="#FFB300" />
-                  <Text style={styles.logoFallbackText}>InHome.ma</Text>
-                </View>
-              )}
+          <Pressable
+            onPress={handleLogin}
+            disabled={isLoading}
+            style={({ pressed }) => [
+              styles.submitBtn,
+              pressed && styles.submitBtnPressed,
+              isLoading && styles.submitBtnDisabled,
+            ]}
+          >
+            {isLoading ? (
+              <ActivityIndicator color="#09112F" />
+            ) : (
+              <Text style={styles.submitBtnText}>Se connecter</Text>
+            )}
+          </Pressable>
+        </View>
+      </View>
 
-              <Text style={styles.headline}>Content de vous revoir</Text>
-              <Text style={styles.subtitle}>Connectez-vous pour continuer.</Text>
-            </View>
+      <View style={styles.footer}>
+        <View style={styles.signupRow}>
+          <Text style={styles.signupPrompt}>Pas encore de compte ?</Text>
+          <Pressable onPress={() => navigation.navigate(ROUTES.REGISTER)} hitSlop={8}>
+            <Text style={styles.signupLink}>Créer un compte</Text>
+          </Pressable>
+        </View>
 
-            {displayError ? (
-              <View style={styles.errorBox}>
-                <MaterialIcons name="error-outline" size={18} color="#FFB4AB" />
-                <Text style={styles.errorText}>{displayError}</Text>
-              </View>
-            ) : null}
-
-            <View style={styles.form}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Téléphone</Text>
-                <View
-                  style={[
-                    styles.inputContainer,
-                    focusedField === "phone" && styles.inputContainerFocused,
-                  ]}
-                >
-                  <View style={styles.prefixBox}>
-                    <Text style={styles.flagEmoji}>🇲🇦</Text>
-                    <Text style={styles.prefixText}>+212</Text>
-                  </View>
-                  <TextInput
-                    style={styles.phoneInput}
-                    value={phone}
-                    onChangeText={setPhone}
-                    onFocus={() => setFocusedField("phone")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="6 12 34 56 78"
-                    placeholderTextColor="#9E8E78"
-                    keyboardType="phone-pad"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!isLoading}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Mot de passe</Text>
-                <View
-                  style={[
-                    styles.inputContainer,
-                    focusedField === "password" && styles.inputContainerFocused,
-                  ]}
-                >
-                  <MaterialIcons name="lock-outline" size={20} color="#9E8E78" style={styles.leftIcon} />
-                  <TextInput
-                    style={styles.passwordInput}
-                    value={password}
-                    onChangeText={setPassword}
-                    onFocus={() => setFocusedField("password")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="Mot de passe"
-                    placeholderTextColor="#9E8E78"
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!isLoading}
-                  />
-                  <Pressable
-                    onPress={() => setShowPassword((prev) => !prev)}
-                    hitSlop={8}
-                    accessibilityLabel="Afficher le mot de passe"
-                    style={styles.eyeBtn}
-                  >
-                    <MaterialIcons
-                      name={showPassword ? "visibility-off" : "visibility"}
-                      size={20}
-                      color="#9E8E78"
-                    />
-                  </Pressable>
-                </View>
-              </View>
-
-              <View style={styles.forgotRow}>
-                <Pressable onPress={handleForgotPassword} hitSlop={8}>
-                  <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
-                </Pressable>
-              </View>
-
-              <Pressable
-                onPress={handleLogin}
-                disabled={isLoading}
-                style={({ pressed }) => [
-                  styles.submitBtn,
-                  pressed && styles.submitBtnPressed,
-                  isLoading && styles.submitBtnDisabled,
-                ]}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color="#09112F" />
-                ) : (
-                  <Text style={styles.submitBtnText}>Se connecter</Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-
-          <View style={styles.footer}>
-            <View style={styles.signupRow}>
-              <Text style={styles.signupPrompt}>Pas encore de compte ?</Text>
-              <Pressable onPress={() => navigation.navigate(ROUTES.REGISTER)} hitSlop={8}>
-                <Text style={styles.signupLink}>Créer un compte</Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.securityRow}>
-              <MaterialIcons name="shield" size={14} color="#9E8E78" />
-              <Text style={styles.securityText}>Vos données sont protégées</Text>
-            </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <View style={styles.securityRow}>
+          <MaterialIcons name="shield" size={14} color="#9E8E78" />
+          <Text style={styles.securityText}>Vos données sont protégées</Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -275,87 +242,81 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#09112F",
-  },
-  zelligeLayer: {
-    ...StyleSheet.absoluteFillObject,
-    opacity: 0.85,
-  },
-  scrollContainer: {
+    backgroundColor: '#09112F',
     paddingHorizontal: 20,
-    gap: 28,
+    justifyContent: 'space-between',
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
   },
   backBtn: {
     width: 44,
     height: 44,
     borderRadius: 9999,
-    backgroundColor: "#161E3C",
+    backgroundColor: '#161E3C',
     borderWidth: 1,
-    borderColor: "#2C3352",
-    alignItems: "center",
-    justifyContent: "center",
+    borderColor: '#2C3352',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressedScale95: {
     transform: [{ scale: 0.95 }],
-    backgroundColor: "#212847",
+    backgroundColor: '#212847',
   },
   mainContent: {
-    paddingVertical: 8,
+    paddingVertical: 12,
   },
   heroBlock: {
-    alignItems: "center",
+    alignItems: 'center',
     marginBottom: 28,
   },
   logo: {
     width: 56,
     height: 56,
     borderRadius: 14,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   logoFallback: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 14,
-    backgroundColor: "#161E3C",
-    marginBottom: 20,
+    backgroundColor: '#161E3C',
+    marginBottom: 18,
   },
   logoFallbackText: {
     fontFamily: tokens.fonts.bold,
     fontSize: 18,
-    fontWeight: "700",
-    color: "#DDE1FF",
+    fontWeight: '700',
+    color: '#DDE1FF',
   },
   headline: {
     fontFamily: tokens.fonts.bold,
     fontSize: 26,
     lineHeight: 34,
     letterSpacing: -0.5,
-    fontWeight: "700",
-    color: "#DDE1FF",
-    textAlign: "center",
+    fontWeight: '700',
+    color: '#DDE1FF',
+    textAlign: 'center',
     marginBottom: 4,
   },
   subtitle: {
     fontFamily: tokens.fonts.regular,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "400",
-    color: "#D6C4AC",
-    textAlign: "center",
+    fontWeight: '400',
+    color: '#D6C4AC',
+    textAlign: 'center',
   },
   errorBox: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    backgroundColor: "#93000A",
+    backgroundColor: '#93000A',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -366,7 +327,7 @@ const styles = StyleSheet.create({
     fontFamily: tokens.fonts.medium,
     fontSize: 13,
     lineHeight: 18,
-    color: "#FFDAD6",
+    color: '#FFDAD6',
   },
   form: {
     gap: 16,
@@ -378,29 +339,29 @@ const styles = StyleSheet.create({
     fontFamily: tokens.fonts.medium,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "500",
-    color: "#DDE1FF",
+    fontWeight: '500',
+    color: '#DDE1FF',
   },
   inputContainer: {
     height: 56,
-    backgroundColor: "#161E3C",
+    backgroundColor: '#161E3C',
     borderWidth: 1,
-    borderColor: "#2C3352",
+    borderColor: '#2C3352',
     borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 16,
   },
   inputContainerFocused: {
-    borderColor: "#FFB300",
+    borderColor: '#FFB300',
   },
   prefixBox: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
     paddingRight: 10,
     borderRightWidth: 1,
-    borderRightColor: "#2C3352",
+    borderRightColor: '#2C3352',
   },
   flagEmoji: {
     fontSize: 16,
@@ -410,14 +371,14 @@ const styles = StyleSheet.create({
     fontFamily: tokens.fonts.medium,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "500",
-    color: "#DDE1FF",
+    fontWeight: '500',
+    color: '#DDE1FF',
   },
   phoneInput: {
     flex: 1,
     fontFamily: tokens.fonts.regular,
     fontSize: 16,
-    color: "#DDE1FF",
+    color: '#DDE1FF',
     paddingLeft: 10,
     paddingVertical: 0,
   },
@@ -428,34 +389,34 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: tokens.fonts.regular,
     fontSize: 16,
-    color: "#DDE1FF",
+    color: '#DDE1FF',
     paddingVertical: 0,
   },
   eyeBtn: {
     marginLeft: 8,
     padding: 4,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   forgotRow: {
-    alignItems: "flex-end",
+    alignItems: 'flex-end',
     marginTop: -4,
   },
   forgotText: {
     fontFamily: tokens.fonts.medium,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "500",
-    color: "#FFB300",
+    fontWeight: '500',
+    color: '#FFB300',
   },
   submitBtn: {
     marginTop: 8,
-    width: "100%",
+    width: '100%',
     height: 56,
     borderRadius: 9999,
-    backgroundColor: "#FFB300",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: '#FFB300',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   submitBtnPressed: {
     transform: [{ scale: 0.98 }],
@@ -468,44 +429,43 @@ const styles = StyleSheet.create({
     fontFamily: tokens.fonts.semiBold,
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "600",
-    color: "#09112F",
+    fontWeight: '600',
+    color: '#09112F',
   },
   footer: {
-    alignItems: "center",
+    alignItems: 'center',
     gap: 14,
-    paddingTop: 12,
   },
   signupRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
   },
   signupPrompt: {
     fontFamily: tokens.fonts.regular,
     fontSize: 14,
     lineHeight: 20,
-    color: "#D6C4AC",
+    color: '#D6C4AC',
   },
   signupLink: {
     fontFamily: tokens.fonts.semiBold,
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "600",
-    color: "#FFB300",
+    fontWeight: '600',
+    color: '#FFB300',
     marginLeft: 4,
   },
   securityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
   },
   securityText: {
     fontFamily: tokens.fonts.regular,
     fontSize: 12,
     lineHeight: 18,
-    color: "#9E8E78",
+    color: '#9E8E78',
   },
 });
