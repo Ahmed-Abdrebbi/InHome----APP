@@ -18,6 +18,17 @@ function mapUser(row, { includeWorkerFields = false } = {}) {
 
   if (includeWorkerFields || row.role === 'WORKER' || row.role === 'BOTH') {
     user.category = row.category || 'plomberie';
+    user.categories = Array.isArray(row.categories) && row.categories.length > 0
+      ? row.categories
+      : [user.category];
+    user.serviceRadiusKm = row.service_radius_km != null ? Number(row.service_radius_km) : 15;
+    user.experienceRange = row.experience_range || null;
+    user.city = row.city || null;
+    user.verificationStatus = row.verification_status || 'NOT_SUBMITTED';
+    user.verificationNote = row.verification_note || null;
+    user.verificationSubmittedAt = row.verification_submitted_at
+      ? new Date(row.verification_submitted_at).toISOString()
+      : null;
     user.isOnline = Boolean(row.is_online);
     user.rating = row.rating != null ? Number(row.rating) : 5.0;
     user.totalReviews = row.total_reviews != null ? Number(row.total_reviews) : 0;

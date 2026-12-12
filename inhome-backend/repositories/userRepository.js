@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const env = require('../config/env');
 
 async function findById(id) {
   const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [id]);
@@ -60,8 +61,11 @@ async function findNearbyWorkers({ latitude, longitude, category = null, radiusK
   let categoryClause = '';
   if (category && category !== 'tous' && category !== 'All') {
     params.push(category);
-    categoryClause = `AND u.category = $${params.length}`;
+    categoryClause = `AND (u.category = $${params.length} OR $${params.length} = ANY(u.categories))`;
   }
+  const verifiedClause = env.REQUIRE_VERIFIED_WORKERS
+    ? `AND u.verification_status = 'APPROVED'`
+    : '';
 
   const sql = `
     SELECT * FROM (
@@ -81,6 +85,7 @@ async function findNearbyWorkers({ latitude, longitude, category = null, radiusK
         AND u.is_online = TRUE
         AND u.latitude IS NOT NULL
         AND u.longitude IS NOT NULL
+        ${verifiedClause}
         ${categoryClause}
     ) sub
     WHERE sub.distance_km <= $3
@@ -107,6 +112,10 @@ async function updateProfile(userId, updates) {
     fullName: 'full_name',
     avatar: 'avatar',
     category: 'category',
+    categories: 'categories',
+    serviceRadiusKm: 'service_radius_km',
+    experienceRange: 'experience_range',
+    city: 'city',
     bio: 'bio',
     address: 'address',
     latitude: 'latitude',
@@ -140,6 +149,36 @@ async function updateProfile(userId, updates) {
   return rows[0] || null;
 }
 
+async function submitVerification(userId, { cinFrontPath, cinBackPath, avatarPath }) {
+  const { rows } = await db.query(
+    `UPDATE users
+     SET cin_front_path = COALESCE($2, cin_front_path),
+         cin_back_path = COALESCE($3, cin_back_path),
+         verification_avatar_path = COALESCE($4, verification_avatar_path),
+         verification_status = 'PENDING',
+         verification_note = NULL,
+         verification_submitted_at = NOW(),
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [userId, cinFrontPath, cinBackPath, avatarPath]
+  );
+  return rows[0] || null;
+}
+
+async function updateVerificationStatus(userId, { status, note = null }) {
+  const { rows } = await db.query(
+    `UPDATE users
+     SET verification_status = $2,
+         verification_note = $3,
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [userId, status, note]
+  );
+  return rows[0] || null;
+}
+
 module.exports = {
   findById,
   findByPhone,
@@ -147,4 +186,6 @@ module.exports = {
   findNearbyWorkers,
   updateWorkerAvailability,
   updateProfile,
+  submitVerification,
+  updateVerificationStatus,
 };

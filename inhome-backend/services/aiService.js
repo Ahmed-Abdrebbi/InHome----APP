@@ -10,7 +10,7 @@ function matchService(query = '') {
     q.includes('eau') ||
     q.includes('robinet') ||
     q.includes('robini') ||
-    q.includes('ma') ||
+    /\bma\b/.test(q) ||
     q.includes('plomb')
   ) {
     matchedId = 'plomberie';

@@ -34,7 +34,7 @@ export const WorkerEarningsScreen = () => {
         >
           <Text style={[styles.heroLabel, { color: theme.onAccent }]}>Revenus d'aujourd'hui</Text>
           <Text style={[styles.heroAmount, { color: theme.onAccent }]}>
-            {formatPrice(earnings?.todayMAD || 420)}
+            {formatPrice(earnings?.todayMAD ?? 0)}
           </Text>
         </View>
 
@@ -53,7 +53,7 @@ export const WorkerEarningsScreen = () => {
             <Calendar size={18} color={theme.accent} />
             <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Cette semaine</Text>
             <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-              {formatPrice(earnings?.weekMAD || 2850)}
+              {formatPrice(earnings?.weekMAD ?? 0)}
             </Text>
           </View>
 
@@ -71,7 +71,7 @@ export const WorkerEarningsScreen = () => {
             <TrendingUp size={18} color={theme.success} />
             <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Ce mois</Text>
             <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-              {formatPrice(earnings?.monthMAD || 9400)}
+              {formatPrice(earnings?.monthMAD ?? 0)}
             </Text>
           </View>
         </View>

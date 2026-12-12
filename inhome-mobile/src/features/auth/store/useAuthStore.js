@@ -5,6 +5,11 @@ import appStorage from '../../../core/storage/appStorage';
 import { STORAGE_KEYS } from '../../../core/config/constants';
 import authApi from '../api/authApi';
 import { setOnUnauthorized } from '../../../core/api/client';
+import { useSettingsStore } from '../../account/store/useSettingsStore';
+import { useBookingStore } from '../../booking/store/useBookingStore';
+import { useOffersStore } from '../../booking/store/useOffersStore';
+import { useJobStore } from '../../tracking/store/useJobStore';
+import { useBookingChatStore } from '../../chat/store/useBookingChatStore';
 
 export const useAuthStore = create((set, get) => ({
   user: null,
@@ -37,6 +42,12 @@ export const useAuthStore = create((set, get) => ({
       await secureStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
       await appStorage.setItem(STORAGE_KEYS.USER_DATA, user);
 
+      if (user?.role === 'WORKER') {
+        await useSettingsStore.getState().setActiveMode('worker');
+      } else if (user?.role === 'CLIENT') {
+        await useSettingsStore.getState().setActiveMode('client');
+      }
+
       set({ token, user, status: 'signedIn', error: null });
       return { success: true, user };
     } catch (error) {
@@ -53,6 +64,12 @@ export const useAuthStore = create((set, get) => ({
       await secureStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
       await appStorage.setItem(STORAGE_KEYS.USER_DATA, user);
 
+      if (user?.role === 'WORKER') {
+        await useSettingsStore.getState().setActiveMode('worker');
+      } else if (user?.role === 'CLIENT') {
+        await useSettingsStore.getState().setActiveMode('client');
+      }
+
       set({ token, user, status: 'signedIn', error: null });
       return { success: true, user };
     } catch (error) {
@@ -65,6 +82,11 @@ export const useAuthStore = create((set, get) => ({
     try {
       await secureStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
       await appStorage.removeItem(STORAGE_KEYS.USER_DATA);
+      await useSettingsStore.getState().setActiveMode('client');
+      useBookingStore.getState().reset();
+      useOffersStore.getState().reset();
+      useJobStore.getState().reset();
+      useBookingChatStore.getState().reset();
       set({ user: null, token: null, status: 'signedOut', error: null });
     } catch (e) {
       console.warn('[useAuthStore] Erreur logout:', e);

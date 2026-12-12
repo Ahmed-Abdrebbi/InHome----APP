@@ -9,12 +9,31 @@ function getProfile(user) {
 
 async function updateProfile(user, updates = {}) {
   const allowed = {};
-  const fields = ['fullName', 'category', 'bio', 'address', 'latitude', 'longitude', 'avatar'];
+  const fields = [
+    'fullName',
+    'category',
+    'categories',
+    'serviceRadiusKm',
+    'experienceRange',
+    'city',
+    'bio',
+    'address',
+    'latitude',
+    'longitude',
+    'avatar',
+  ];
 
   for (const key of fields) {
     if (updates[key] !== undefined) {
       allowed[key] = updates[key];
     }
+  }
+
+  if (Array.isArray(allowed.categories) && allowed.categories.length > 0 && !allowed.category) {
+    allowed.category = allowed.categories[0];
+  }
+  if (allowed.category && !allowed.categories) {
+    allowed.categories = [allowed.category];
   }
 
   if (user.role === 'CLIENT') {
@@ -26,6 +45,56 @@ async function updateProfile(user, updates = {}) {
 
   const updated = await userRepository.updateProfile(user.id, allowed);
   return mapUser(updated, { includeWorkerFields: true });
+}
+
+function getVerificationStatus(user) {
+  return {
+    verificationStatus: user.verification_status || 'NOT_SUBMITTED',
+    verificationNote: user.verification_note || null,
+    verificationSubmittedAt: user.verification_submitted_at
+      ? new Date(user.verification_submitted_at).toISOString()
+      : null,
+    hasCinFront: Boolean(user.cin_front_path),
+    hasCinBack: Boolean(user.cin_back_path),
+    hasAvatar: Boolean(user.verification_avatar_path),
+  };
+}
+
+async function submitVerification(user, files = {}) {
+  const cinFrontPath = files.cinFront?.[0]?.path || null;
+  const cinBackPath = files.cinBack?.[0]?.path || null;
+  const avatarPath = files.avatar?.[0]?.path || null;
+
+  if (!cinFrontPath && !cinBackPath && !avatarPath) {
+    throw new AppError('Veuillez fournir au moins la photo CIN recto/verso.', 400, {
+      cinFront: 'Documents requis',
+    });
+  }
+
+  const updated = await userRepository.submitVerification(user.id, {
+    cinFrontPath,
+    cinBackPath,
+    avatarPath,
+  });
+
+  return getVerificationStatus(updated);
+}
+
+async function adminUpdateVerification(workerId, { status, note = null }) {
+  const normalized = String(status || '').toUpperCase();
+  if (!['APPROVED', 'REJECTED'].includes(normalized)) {
+    throw new AppError('Statut invalide (APPROVED ou REJECTED).', 400);
+  }
+
+  const updated = await userRepository.updateVerificationStatus(workerId, {
+    status: normalized,
+    note,
+  });
+  if (!updated) {
+    throw new AppError('Prestataire introuvable.', 404);
+  }
+
+  return getVerificationStatus(updated);
 }
 
 async function updateAvailability(user, isOnline) {
@@ -101,4 +170,7 @@ module.exports = {
   updateProfile,
   updateAvailability,
   getEarnings,
+  getVerificationStatus,
+  submitVerification,
+  adminUpdateVerification,
 };

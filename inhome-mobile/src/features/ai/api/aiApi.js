@@ -16,8 +16,12 @@ export const aiApi = {
     if (ENV.USE_MOCKS) {
       return aiMock.streamChat(message, onChunk);
     }
-    // Future backend endpoint (EventSource or fetch stream)
-    return apiClient.post(ENDPOINTS.AI_CHAT, { message });
+    const res = await apiClient.post(ENDPOINTS.AI_CHAT, { message });
+    const reply = res?.reply || res?.message || '';
+    if (onChunk && reply) {
+      onChunk(reply);
+    }
+    return reply;
   },
 };
 

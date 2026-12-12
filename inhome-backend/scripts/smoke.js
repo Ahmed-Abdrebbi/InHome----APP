@@ -235,6 +235,14 @@ async function run() {
       assert.strictEqual(m.status, 200);
       assert.strictEqual(m.data.category.id, 'plomberie');
 
+      const mClim = await api('/ai/match', {
+        method: 'POST',
+        token: clientToken,
+        body: { query: 'climatisation maison' },
+      });
+      assert.strictEqual(mClim.status, 200);
+      assert.strictEqual(mClim.data.category.id, 'climatisation');
+
       const d = await api('/devices', {
         method: 'POST',
         token: clientToken,
