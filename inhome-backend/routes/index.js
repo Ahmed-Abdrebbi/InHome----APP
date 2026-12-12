@@ -9,6 +9,7 @@ const workerRoutes = require('./workerRoutes');
 const aiRoutes = require('./aiRoutes');
 const uploadRoutes = require('./uploadRoutes');
 const deviceRoutes = require('./deviceRoutes');
+const adminRoutes = require('./adminRoutes');
 
 const router = express.Router();
 
@@ -39,5 +40,6 @@ router.use('/workers', workerRoutes);
 router.use('/ai', aiRoutes);
 router.use('/uploads', uploadRoutes);
 router.use('/devices', deviceRoutes);
+router.use('/admin', adminRoutes);
 
 module.exports = router;

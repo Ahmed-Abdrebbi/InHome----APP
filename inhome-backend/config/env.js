@@ -28,6 +28,8 @@ const env = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
+  ADMIN_API_KEY: process.env.ADMIN_API_KEY || '',
+  REQUIRE_VERIFIED_WORKERS: process.env.REQUIRE_VERIFIED_WORKERS === 'true',
 };
 
 module.exports = env;

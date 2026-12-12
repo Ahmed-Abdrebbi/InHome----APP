@@ -132,18 +132,22 @@ async function seed() {
     await pool.query(
       `INSERT INTO users (
          id, full_name, phone, email, password_hash, role, avatar,
-         category, is_online, rating, total_reviews, latitude, longitude, address, bio
+         category, categories, is_online, rating, total_reviews,
+         latitude, longitude, address, bio, city, verification_status
        )
-       VALUES ($1, $2, $3, $4, $5, 'WORKER', $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       VALUES ($1, $2, $3, $4, $5, 'WORKER', $6, $7, $8::text[], $9, $10, $11, $12, $13, $14, $15, 'Casablanca', 'APPROVED')
        ON CONFLICT (id) DO UPDATE SET
          full_name = EXCLUDED.full_name,
          phone = EXCLUDED.phone,
          category = EXCLUDED.category,
+         categories = EXCLUDED.categories,
          is_online = EXCLUDED.is_online,
          latitude = EXCLUDED.latitude,
          longitude = EXCLUDED.longitude,
          address = EXCLUDED.address,
-         bio = EXCLUDED.bio`,
+         bio = EXCLUDED.bio,
+         city = EXCLUDED.city,
+         verification_status = 'APPROVED'`,
       [
         w.id,
         w.fullName,
@@ -152,6 +156,7 @@ async function seed() {
         passwordHash,
         w.avatar,
         w.category,
+        [w.category],
         w.isOnline,
         w.rating,
         w.totalReviews,

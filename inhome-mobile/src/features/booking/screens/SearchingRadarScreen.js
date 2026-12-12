@@ -13,6 +13,7 @@ import {
 import { X, Sparkles, Plus, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../../core/theme';
 import { ROUTES } from '../../../app/navigation/routes';
+import { POLLING_INTERVALS } from '../../../core/config/constants';
 import { formatPrice } from '../../../core/utils/formatPrice';
 import { useBookingStore } from '../store/useBookingStore';
 import { useOffersStore } from '../store/useOffersStore';
@@ -61,14 +62,14 @@ const SearchingRadarScreen = ({ navigation, route }) => {
     fetchOffers(bookingId);
     const interval = setInterval(() => {
       fetchOffers(bookingId);
-    }, 3500);
+    }, POLLING_INTERVALS.OFFERS_REFRESH_MS);
 
     return () => clearInterval(interval);
   }, [bookingId, fetchOffers]);
 
   const handleCancel = async () => {
     if (bookingId) {
-      await cancelActiveBooking(bookingId);
+      await cancelActiveBooking('Annulé par le client');
     }
     resetOffers();
     navigation.navigate(ROUTES.MAP_HOME);
@@ -78,7 +79,7 @@ const SearchingRadarScreen = ({ navigation, route }) => {
     const newPrice = currentPrice + 20;
     setCurrentPrice(newPrice);
     if (bookingId) {
-      await updatePrice(bookingId, newPrice);
+      await updatePrice(newPrice);
     }
   };
 

@@ -106,3 +106,19 @@ CREATE INDEX IF NOT EXISTS idx_bookings_worker ON bookings (assigned_worker_id, 
 CREATE INDEX IF NOT EXISTS idx_offers_booking ON offers (booking_id, created_at ASC);
 CREATE INDEX IF NOT EXISTS idx_messages_booking ON messages (booking_id, created_at ASC);
 CREATE INDEX IF NOT EXISTS idx_ratings_provider ON ratings (provider_id);
+
+-- Phase 1: Additive worker onboarding & verification columns (idempotent)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS categories TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE users ADD COLUMN IF NOT EXISTS service_radius_km INTEGER NOT NULL DEFAULT 15;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS experience_range TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS city TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_status TEXT NOT NULL DEFAULT 'NOT_SUBMITTED';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_note TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_submitted_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cin_front_path TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cin_back_path TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_avatar_path TEXT;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_verification_status_check;
+ALTER TABLE users ADD CONSTRAINT users_verification_status_check
+  CHECK (verification_status IN ('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'));
+

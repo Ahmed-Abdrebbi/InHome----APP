@@ -20,9 +20,21 @@ async function getEarnings(req, res) {
   res.json(earnings);
 }
 
+async function getVerification(req, res) {
+  const status = workerService.getVerificationStatus(req.user);
+  res.json(status);
+}
+
+async function submitVerification(req, res) {
+  const status = await workerService.submitVerification(req.user, req.files);
+  res.status(201).json(status);
+}
+
 module.exports = {
   getMe,
   updateMe,
   updateAvailability,
   getEarnings,
+  getVerification,
+  submitVerification,
 };

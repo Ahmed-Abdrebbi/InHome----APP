@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const env = require('../config/env');
 const bookingRepository = require('../repositories/bookingRepository');
 const { mapBooking } = require('../utils/mappers');
 const AppError = require('../utils/AppError');
@@ -62,7 +63,7 @@ async function getNearbyFeed(worker, { category, lat, latitude, lng, longitude, 
     lat !== undefined ? Number(lat) : latitude !== undefined ? Number(latitude) : worker.latitude;
   const resolvedLng =
     lng !== undefined ? Number(lng) : longitude !== undefined ? Number(longitude) : worker.longitude;
-  const resolvedRadius = radiusKm !== undefined ? Number(radiusKm) : 25;
+  const resolvedRadius = radiusKm !== undefined ? Number(radiusKm) : worker.service_radius_km || 25;
 
   const rows = await bookingRepository.findNearbyFeed({
     workerId: worker.id,
@@ -72,10 +73,14 @@ async function getNearbyFeed(worker, { category, lat, latitude, lng, longitude, 
     radiusKm: Number.isFinite(resolvedRadius) ? resolvedRadius : 25,
   });
 
-  return rows.map((row) => {
-    const isAssigned = row.assigned_worker_id === worker.id;
-    return mapBooking(row, { redactSensitive: !isAssigned && row.status === 'PENDING' });
-  });
+  const requireApproved = env.REQUIRE_VERIFIED_WORKERS && worker.verification_status !== 'APPROVED';
+
+  return rows
+    .filter((row) => !requireApproved || row.assigned_worker_id === worker.id)
+    .map((row) => {
+      const isAssigned = row.assigned_worker_id === worker.id;
+      return mapBooking(row, { redactSensitive: !isAssigned && row.status === 'PENDING' });
+    });
 }
 
 async function getBookingById(bookingId, user) {
