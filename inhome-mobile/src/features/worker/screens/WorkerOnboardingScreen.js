@@ -1,4 +1,3 @@
-// File: src/features/worker/screens/WorkerOnboardingScreen.js
 import React, { useState } from 'react';
 import {
   View,
@@ -75,10 +74,12 @@ export const WorkerOnboardingScreen = ({ navigation }) => {
         password,
         role: 'worker',
       });
-      Alert.alert(
-        'Étape 1 sur 3 validée',
-        "Votre compte professionnel est créé. Prêt pour l'étape 2 (métier et zone)."
-      );
+      navigation.navigate(ROUTES.WORKER_ONBOARDING_STEP_2, {
+        draft: {
+          fullName: trimmedName,
+          phone: normalizedPhone,
+        },
+      });
     } catch (e) {
       setLocalError(e?.message || 'Erreur lors de la création du compte prestataire.');
     }

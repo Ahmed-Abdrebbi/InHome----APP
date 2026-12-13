@@ -1,4 +1,3 @@
-// File: src/features/worker/screens/WorkerOnboardingStep3Screen.js
 import React, { useState } from 'react';
 import {
   View,
@@ -51,17 +50,27 @@ export const WorkerOnboardingStep3Screen = ({ navigation, route }) => {
 
   const handleSubmit = async () => {
     if (!certified) return;
-    await setActiveMode('worker');
-    Alert.alert(
-      'Demande envoyée',
-      'Votre dossier prestataire (étapes 1 à 3) a bien été soumis pour vérification.'
-    );
-    navigation.navigate(ROUTES.WORKER_HOME);
+    navigation.navigate(ROUTES.WORKER_VERIFICATION_STATUS, {
+      draft: {
+        ...draft,
+        cinRecto: cinRectoAdded,
+        cinVerso: cinVersoAdded,
+        selfie: selfieAdded,
+        certified: true,
+      },
+    });
   };
 
   const handleLater = async () => {
-    await setActiveMode('worker');
-    navigation.navigate(ROUTES.WORKER_HOME);
+    navigation.navigate(ROUTES.WORKER_VERIFICATION_STATUS, {
+      draft: {
+        ...draft,
+        cinRecto: cinRectoAdded,
+        cinVerso: cinVersoAdded,
+        selfie: selfieAdded,
+        deferred: true,
+      },
+    });
   };
 
   return (
