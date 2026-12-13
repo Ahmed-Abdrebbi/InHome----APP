@@ -1,4 +1,3 @@
-// File: src/features/worker/screens/WorkerOnboardingStep2Screen.js
 import React, { useState } from 'react';
 import {
   View,
@@ -84,10 +83,9 @@ export const WorkerOnboardingStep2Screen = ({ navigation, route }) => {
       return;
     }
 
-    Alert.alert(
-      'Étape 2 sur 3 validée',
-      `Services : ${selectedServices.length} • Ville : ${city} • Rayon : ${radiusKm} km`
-    );
+    navigation.navigate(ROUTES.WORKER_ONBOARDING_STEP_3, {
+      draft: nextDraft,
+    });
   };
 
   return (

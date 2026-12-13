@@ -1,4 +1,3 @@
-// File: src/app/navigation/ClientStack.js
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ROUTES } from './routes';
@@ -38,6 +37,9 @@ import SavedAddressesScreen from '../../features/account/screens/SavedAddressesS
 import SettingsScreen from '../../features/account/screens/SettingsScreen';
 import HelpScreen from '../../features/account/screens/HelpScreen';
 import WorkerOnboardingScreen from '../../features/worker/screens/WorkerOnboardingScreen';
+import WorkerOnboardingStep2Screen from '../../features/worker/screens/WorkerOnboardingStep2Screen';
+import WorkerOnboardingStep3Screen from '../../features/worker/screens/WorkerOnboardingStep3Screen';
+import WorkerVerificationStatusScreen from '../../features/worker/screens/WorkerVerificationStatusScreen';
 
 // Dev
 import DevMenuScreen from '../../features/dev/screens/DevMenuScreen';
@@ -134,6 +136,9 @@ export const ClientStack = () => {
       <Stack.Screen name={ROUTES.SETTINGS} component={SettingsScreen} />
       <Stack.Screen name={ROUTES.HELP} component={HelpScreen} />
       <Stack.Screen name={ROUTES.WORKER_ONBOARDING} component={WorkerOnboardingScreen} />
+      <Stack.Screen name={ROUTES.WORKER_ONBOARDING_STEP_2} component={WorkerOnboardingStep2Screen} />
+      <Stack.Screen name={ROUTES.WORKER_ONBOARDING_STEP_3} component={WorkerOnboardingStep3Screen} />
+      <Stack.Screen name={ROUTES.WORKER_VERIFICATION_STATUS} component={WorkerVerificationStatusScreen} />
 
       {/* AI */}
       <Stack.Screen
