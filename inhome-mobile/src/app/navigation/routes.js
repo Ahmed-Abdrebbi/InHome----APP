@@ -1,8 +1,3 @@
-// File: src/app/navigation/routes.js
-/**
- * Constantes des noms de routes de navigation InHome.ma
- * ATTENTION: Les noms existants sont scrupuleusement conservés pour éviter toute régression.
- */
 export const ROUTES = {
   // Stacks
   ONBOARDING_STACK: 'OnboardingStack',
@@ -43,6 +38,9 @@ export const ROUTES = {
   WORKER_EARNINGS: 'WorkerEarnings',
   WORKER_PROFILE: 'WorkerProfile',
   WORKER_ONBOARDING: 'WorkerOnboarding',
+  WORKER_ONBOARDING_STEP_2: 'WorkerOnboardingStep2',
+  WORKER_ONBOARDING_STEP_3: 'WorkerOnboardingStep3',
+  WORKER_VERIFICATION_STATUS: 'WorkerVerificationStatus',
 
   // Shared Screens
   CHAT: 'Chat',
