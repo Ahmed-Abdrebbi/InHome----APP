@@ -12,9 +12,9 @@ import {
   ScrollView,
   Platform,
   Alert,
-  Dimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowDimensions } from "react-native";
 import Svg, { Defs, Pattern, Rect, Circle, G } from "react-native-svg";
 import { MaterialIcons, Feather } from "@expo/vector-icons";
 import { tokens } from "../../../core/theme/tokens";
@@ -22,7 +22,6 @@ import { useAuthStore } from "../store/useAuthStore";
 import { useSettingsStore } from "../../account/store/useSettingsStore";
 import { ROUTES } from "../../../app/navigation/routes";
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 function normalizeMoroccanPhone(raw) {
   const digits = raw.replace(/\D/g, "");
@@ -36,6 +35,7 @@ function normalizeMoroccanPhone(raw) {
 }
 
 export default function RegisterScreen({ navigation, route }) {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { register, status, error } = useAuthStore();
   const { activeMode, setActiveMode } = useSettingsStore();
@@ -124,7 +124,7 @@ export default function RegisterScreen({ navigation, route }) {
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
       <View pointerEvents="none" style={styles.zelligeLayer}>
-        <Svg width={SCREEN_WIDTH} height={SCREEN_HEIGHT}>
+        <Svg width={screenWidth} height={screenHeight}>
           <Defs>
             <Pattern id="zellige-star" width="64" height="64" patternUnits="userSpaceOnUse">
               <G fill="none" stroke="#DDE1FF" strokeWidth="1">
@@ -139,8 +139,8 @@ export default function RegisterScreen({ navigation, route }) {
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.keyboardAvoider}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
           style={{ flex: 1 }}
@@ -372,7 +372,12 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     opacity: 0.05,
   },
+  keyboardAvoider: {
+    flex: 1,
+  },
   scrollContainer: {
+    flexGrow: 1,
+    justifyContent: "space-between",
     paddingHorizontal: 20,
     gap: 28,
   },
