@@ -1,4 +1,3 @@
-// File: src/features/auth/screens/RegisterScreen.js
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -377,7 +376,6 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flexGrow: 1,
-    justifyContent: "space-between",
     paddingHorizontal: 20,
     gap: 28,
   },
