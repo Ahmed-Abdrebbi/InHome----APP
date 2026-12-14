@@ -86,7 +86,9 @@ export const WorkerOnboardingScreen = ({ navigation }) => {
   };
 
   const handleGoToLogin = () => {
-    navigation.navigate(ROUTES.AUTH_STACK, { screen: ROUTES.LOGIN });
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    }
   };
 
   const displayError = localError || error;
