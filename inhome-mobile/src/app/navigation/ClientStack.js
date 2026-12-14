@@ -61,20 +61,19 @@ export const ClientStack = () => {
       {/* Home & Search */}
       <Stack.Screen name={ROUTES.MAP_HOME} component={MapHomeScreen} />
       <Stack.Screen name={ROUTES.ZOOMED_MAP} component={ZoomedMapScreen} />
-      <Stack.Screen name="ZoomeMap" component={ZoomedMapScreen} />
-      <Stack.Screen name="ZoomeMapScreen" component={ZoomedMapScreen} />
+      <Stack.Screen name={ROUTES.ZOOME_MAP} component={ZoomedMapScreen} />
       <Stack.Screen
         name={ROUTES.SEARCH_SERVICE}
         component={SearchServiceScreen}
         options={{ animation: 'fade_from_bottom' }}
       />
       <Stack.Screen
-        name="SearchServices"
+        name={ROUTES.SEARCH_SERVICES}
         component={SearchServiceScreen}
         options={{ animation: 'fade_from_bottom' }}
       />
       <Stack.Screen
-        name="Favorites"
+        name={ROUTES.FAVORITES}
         component={SavedAddressesScreen}
       />
       <Stack.Screen
@@ -93,11 +92,11 @@ export const ClientStack = () => {
 
       {/* Booking Flow Target Order */}
       <Stack.Screen name={ROUTES.PROVIDER_DETAILS} component={ProviderDetailsScreen} />
-      <Stack.Screen name="RequestDetails" component={RequestDetailsScreen} />
-      <Stack.Screen name="SearchingArtisan" component={SearchingArtisanScreen} />
-      <Stack.Screen name="RenovationQuote" component={RenovationQuoteScreen} />
+      <Stack.Screen name={ROUTES.REQUEST_DETAILS} component={RequestDetailsScreen} />
+      <Stack.Screen name={ROUTES.SEARCHING_ARTISAN} component={SearchingArtisanScreen} />
+      <Stack.Screen name={ROUTES.RENOVATION_QUOTE} component={RenovationQuoteScreen} />
       <Stack.Screen
-        name="BidPriceModal"
+        name={ROUTES.BID_PRICE_MODAL}
         component={BidPriceModalScreen}
         options={{
           presentation: 'transparentModal',
