@@ -23,7 +23,10 @@ export const WorkerVerificationStatusScreen = ({ navigation }) => {
 
   const handleExploreAsClient = async () => {
     await setActiveMode('client');
-    navigation.navigate(ROUTES.CLIENT_STACK, { screen: ROUTES.MAP_HOME });
+    navigation.reset({
+      index: 0,
+      routes: [{ name: ROUTES.MAP_HOME }],
+    });
   };
 
   const handleContactSupport = async () => {
