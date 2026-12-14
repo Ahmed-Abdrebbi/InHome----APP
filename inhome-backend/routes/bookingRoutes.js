@@ -6,6 +6,7 @@ const messageController = require('../controllers/messageController');
 const verifyToken = require('../middlewares/verifyToken');
 const requireRole = require('../middlewares/requireRole');
 const validateRequest = require('../middlewares/validateRequest');
+const { bookingLimiter , offerLimiter } = require('../middlewares/rateLimiter') 
 
 const router = express.Router();
 
@@ -86,6 +87,7 @@ function validateMessage(req) {
 
 router.use(verifyToken);
 
+router.post('/', bookingLimiter, reuireRole('CLIENT'), validateRequest(validateCreateBooking), bookingController.create);
 router.post('/', requireRole('CLIENT'), validateRequest(validateCreateBooking), bookingController.create);
 router.get('/mine', bookingController.getMine);
 router.get('/nearby', requireRole('WORKER'), bookingController.getNearby);
@@ -109,6 +111,10 @@ router.post('/:id/messages', validateRequest(validateMessage), messageController
 
 // Offers scoped to a booking
 router.get('/:id/offers', offerController.getForBooking);
+router.post('/:id/offers', offerLimiter, requireRole('WORKER'),
+   validateRequest(validateSendOffer),
+   offerController.createForBooking
+)
 router.post(
   '/:id/offers',
   requireRole('WORKER'),
