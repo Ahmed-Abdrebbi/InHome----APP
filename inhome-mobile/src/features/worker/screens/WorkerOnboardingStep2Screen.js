@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { tokens } from '../../../core/theme/tokens';
 import { ROUTES } from '../../../app/navigation/routes';
+import { workersApi } from '../api/workersApi';
 
 const SERVICES = [
   { id: 'plumbing', label: 'Plomberie', icon: 'plumbing' },
@@ -58,7 +59,7 @@ export const WorkerOnboardingStep2Screen = ({ navigation, route }) => {
 
   const radiusPercent = ((radiusKm - 1) / (30 - 1)) * 100;
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     setLocalError(null);
     if (selectedServices.length === 0) {
       setLocalError('Choisissez au moins un service proposé.');
@@ -77,6 +78,19 @@ export const WorkerOnboardingStep2Screen = ({ navigation, route }) => {
       radiusKm,
       bio: bio.trim(),
     };
+
+    try {
+      await workersApi.updateProfile({
+        categories: selectedServices,
+        serviceRadiusKm: radiusKm,
+        experienceRange: experience,
+        city,
+        bio: bio.trim(),
+      });
+    } catch (e) {
+      setLocalError(e?.message || 'Erreur lors de la sauvegarde du profil.');
+      return;
+    }
 
     if (route?.params?.onNext) {
       route.params.onNext(nextDraft);

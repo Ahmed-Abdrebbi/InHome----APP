@@ -1,5 +1,5 @@
 // File: src/features/worker/screens/WorkerVerificationStatusScreen.js
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -16,10 +16,16 @@ import { MaterialIcons, FontAwesome } from '@expo/vector-icons';
 import { tokens } from '../../../core/theme/tokens';
 import { useSettingsStore } from '../../account/store/useSettingsStore';
 import { ROUTES } from '../../../app/navigation/routes';
+import { workersApi } from '../api/workersApi';
 
 export const WorkerVerificationStatusScreen = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { setActiveMode } = useSettingsStore();
+  const [verification, setVerification] = useState(null);
+
+  useEffect(() => {
+    workersApi.getVerification().then(setVerification).catch(() => {});
+  }, []);
 
   const handleExploreAsClient = async () => {
     await setActiveMode('client');

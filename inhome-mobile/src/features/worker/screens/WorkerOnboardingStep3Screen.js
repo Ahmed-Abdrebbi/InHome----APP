@@ -13,6 +13,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { tokens } from '../../../core/theme/tokens';
 import { useSettingsStore } from '../../account/store/useSettingsStore';
 import { ROUTES } from '../../../app/navigation/routes';
+import { workersApi } from '../api/workersApi';
 
 export const WorkerOnboardingStep3Screen = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
@@ -50,6 +51,24 @@ export const WorkerOnboardingStep3Screen = ({ navigation, route }) => {
 
   const handleSubmit = async () => {
     if (!certified) return;
+    try {
+      if (typeof draft.cinRecto === 'string' || typeof draft.cinVerso === 'string' || typeof draft.selfie === 'string') {
+        const formData = new FormData();
+        if (typeof draft.cinRecto === 'string') {
+          formData.append('cinFront', { uri: draft.cinRecto, name: 'cin_front.jpg', type: 'image/jpeg' });
+        }
+        if (typeof draft.cinVerso === 'string') {
+          formData.append('cinBack', { uri: draft.cinVerso, name: 'cin_back.jpg', type: 'image/jpeg' });
+        }
+        if (typeof draft.selfie === 'string') {
+          formData.append('avatar', { uri: draft.selfie, name: 'avatar.jpg', type: 'image/jpeg' });
+        }
+        await workersApi.submitVerification(formData);
+      }
+    } catch (e) {
+      Alert.alert('Erreur', e?.message || 'Impossible de soumettre le dossier.');
+      return;
+    }
     navigation.navigate(ROUTES.WORKER_VERIFICATION_STATUS, {
       draft: {
         ...draft,
