@@ -140,7 +140,7 @@ export default function RegisterScreen({ navigation, route }) {
 
       <KeyboardAvoidingView
         style={styles.keyboardAvoider}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           style={{ flex: 1 }}
