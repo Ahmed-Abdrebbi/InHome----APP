@@ -1,4 +1,3 @@
-// File: src/features/worker/api/workersApi.js
 import ENV from '../../../core/config/env';
 import apiClient from '../../../core/api/client';
 import ENDPOINTS from '../../../core/api/endpoints';
@@ -31,6 +30,18 @@ export const workersApi = {
       return workersMock.updateProfile(updates);
     }
     return apiClient.patch(ENDPOINTS.WORKER_ME, updates);
+  },
+  async getVerification() {
+    if (ENV.USE_MOCKS) {
+      return workersMock.verificationStatus(NOT_SUBMITTED)
+    }
+    return apiClient.get(ENDPOINTS.WORKER_VERIFICATION)
+  },
+  async submitVerification(fromData) {
+    if (ENV.USE_MOCKS) {
+      return workersApi.Mock.veficationStatus(PENDING)
+    }
+    return apiClient.post(ENDPOINTS.WORKER_VERIFICATION, fromData, { headers: { 'Content-Type': 'multipart/fromData'} })
   },
 };
 
