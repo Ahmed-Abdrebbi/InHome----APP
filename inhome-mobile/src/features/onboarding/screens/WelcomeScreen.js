@@ -54,11 +54,16 @@ export default function WelcomeScreen({ navigation }) {
 
   const navigateToAuth = async (targetRoute, params = {}) => {
     await setHasSeenOnboarding(true);
-    const parentNav = navigation.getParent?.();
-    if (parentNav?.navigate) {
-      parentNav.navigate(ROUTES.AUTH_STACK, { screen: targetRoute, params });
-    } else {
+    const stateRoutes = navigation.getState?.()?.routeNames || [];
+    if (stateRoutes.includes(targetRoute)) {
       navigation.navigate(targetRoute, params);
+    } else {
+      const parentNav = navigation.getParent?.();
+      if (parentNav?.navigate) {
+        parentNav.navigate(ROUTES.AUTH_STACK, { screen: targetRoute, params });
+      } else {
+        navigation.navigate(targetRoute, params);
+      }
     }
   };
 

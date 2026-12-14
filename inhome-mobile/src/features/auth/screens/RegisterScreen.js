@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useWindowDimensions } from "react-native";
-import Svg, { Defs, Pattern, Rect, Circle, G } from "react-native-svg";
+
 import { MaterialIcons, Feather } from "@expo/vector-icons";
 import { tokens } from "../../../core/theme/tokens";
 import { useAuthStore } from "../store/useAuthStore";
@@ -122,23 +122,10 @@ export default function RegisterScreen({ navigation, route }) {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <View pointerEvents="none" collapsable={false} style={styles.zelligeLayer}>
-        <Svg width={screenWidth} height={screenHeight}>
-          <Defs>
-            <Pattern id="zellige-star" width="64" height="64" patternUnits="userSpaceOnUse">
-              <G fill="none" stroke="#DDE1FF" strokeWidth="1">
-                <Rect x="16" y="16" width="32" height="32" />
-                <Rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)" />
-                <Circle cx="32" cy="32" r="6" />
-              </G>
-            </Pattern>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#zellige-star)" />
-        </Svg>
-      </View>
+      
 
       <KeyboardAvoidingView
-        style={styles.keyboardAvoider}
+        style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
@@ -147,11 +134,9 @@ export default function RegisterScreen({ navigation, route }) {
             styles.scrollContainer,
             {
               paddingTop: Math.max(insets.top, 16) + 8,
-              paddingBottom: Math.max(insets.bottom, 20) + 12,
+              paddingBottom: Math.max(insets.bottom, 24) + 24,
             },
           ]}
-          removeClippedSubviews={false}
-          nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -589,6 +574,7 @@ const styles = StyleSheet.create({
     color: "#09112F",
   },
   bottomSection: {
+    marginTop: 28,
     paddingTop: 12,
     alignItems: "center",
     gap: 16,
