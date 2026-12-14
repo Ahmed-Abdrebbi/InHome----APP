@@ -122,7 +122,7 @@ export default function RegisterScreen({ navigation, route }) {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <View pointerEvents="none" style={styles.zelligeLayer}>
+      <View pointerEvents="none" collapsable={false} style={styles.zelligeLayer}>
         <Svg width={screenWidth} height={screenHeight}>
           <Defs>
             <Pattern id="zellige-star" width="64" height="64" patternUnits="userSpaceOnUse">
@@ -150,6 +150,8 @@ export default function RegisterScreen({ navigation, route }) {
               paddingBottom: Math.max(insets.bottom, 20) + 12,
             },
           ]}
+          removeClippedSubviews={false}
+          nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -377,7 +379,6 @@ const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    gap: 28,
   },
   backRow: {
     marginBottom: 16,
