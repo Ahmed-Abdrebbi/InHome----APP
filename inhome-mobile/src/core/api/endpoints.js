@@ -1,7 +1,4 @@
-// File: src/core/api/endpoints.js
-/**
- * Constantes d'endpoints de l'API InHome Backend
- */
+
 export const ENDPOINTS = {
   // Auth
   AUTH_REGISTER: '/auth/register',
@@ -37,6 +34,7 @@ export const ENDPOINTS = {
   WORKER_ME: '/workers/me',
   WORKER_AVAILABILITY: '/workers/me/availability',
   WORKER_EARNINGS: '/workers/me/earnings',
+  WORKER_VERIFICATION: '/workers/me/verification',
 
   // AI Assistant
   AI_MATCH: '/ai/match',
