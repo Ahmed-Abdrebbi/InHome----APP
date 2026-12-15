@@ -135,3 +135,17 @@ ALTER TABLE users DROP CONSTRAINT IF EXISTS users_verification_status_check;
 ALTER TABLE users ADD CONSTRAINT users_verification_status_check
   CHECK (verification_status IN ('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'));
 
+-- Phase 4: Cash commissions
+CREATE TABLE IF NOT EXISTS commissions (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
+  worker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  final_price INTEGER NOT NULL,
+  rate NUMERIC(4, 3) NOT NULL DEFAULT 0,
+  amount INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'DUE' CHECK (status IN ('DUE', 'PAID')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_commissions_worker ON commissions (worker_id, created_at DESC);
+

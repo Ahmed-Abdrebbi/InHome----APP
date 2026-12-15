@@ -1,6 +1,9 @@
 const crypto = require('crypto');
 const env = require('../config/env');
+const db = require('../config/db');
 const bookingRepository = require('../repositories/bookingRepository');
+const userRepository = require('../repositories/userRepository');
+const pushService = require('./pushService');
 const { mapBooking } = require('../utils/mappers');
 const AppError = require('../utils/AppError');
 
@@ -47,7 +50,29 @@ async function createBooking(clientUser, payload) {
     photoUrls: Array.isArray(photoUrls) ? photoUrls : [],
   });
 
-  return mapBooking(booking);
+  const mapped = mapBooking(booking);
+
+  // Fire-and-forget push to matching online workers
+  userRepository
+    .findNearbyWorkers({
+      latitude: Number(latitude),
+      longitude: Number(longitude),
+      category: String(categoryId).trim(),
+      radiusKm: 25,
+    })
+    .then((workers) => {
+      const workerIds = workers.map((w) => w.id).filter((id) => id !== clientUser.id);
+      if (workerIds.length > 0) {
+        return pushService.sendPushNotifications(workerIds, {
+          title: 'Nouvelle demande près de vous',
+          body: `${mapped.categoryId} • ${mapped.proposedPrice} DH`,
+          data: { screen: 'WorkerRequestDetail', bookingId: mapped.id },
+        });
+      }
+    })
+    .catch(() => {});
+
+  return mapped;
 }
 
 async function getMyBookings(user) {
@@ -190,7 +215,35 @@ async function updateBookingStatus(bookingId, user, nextStatus) {
   }
 
   const updated = await bookingRepository.updateStatus(bookingId, nextStatus);
-  return mapBooking(updated);
+  const mapped = mapBooking(updated);
+
+  if (nextStatus === 'COMPLETED' && booking.assigned_worker_id) {
+    const finalPrice = Number(mapped.finalPrice || mapped.proposedPrice || 0);
+    const amount = Math.round(finalPrice * env.COMMISSION_RATE);
+    await db.query(
+      `INSERT INTO commissions (id, booking_id, worker_id, final_price, rate, amount, status)
+       VALUES ($1, $2, $3, $4, $5, $6, 'DUE')
+       ON CONFLICT (booking_id) DO NOTHING`,
+      [
+        `com_${crypto.randomUUID()}`,
+        bookingId,
+        booking.assigned_worker_id,
+        finalPrice,
+        env.COMMISSION_RATE,
+        amount,
+      ]
+    );
+  }
+
+  if (isAssignedWorker) {
+    pushService.sendPushNotifications([booking.client_id], {
+      title: 'Mise à jour de votre intervention',
+      body: `Statut: ${nextStatus}`,
+      data: { screen: 'JobTracking', bookingId: mapped.id },
+    });
+  }
+
+  return mapped;
 }
 
 module.exports = {

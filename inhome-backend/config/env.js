@@ -29,16 +29,17 @@ const env = {
   CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
   ADMIN_API_KEY: process.env.ADMIN_API_KEY || '',
-  REQUIRE_VERIFIED_WORKERS: process.env.REQUIRE_VERIFIED_WORKERS === 'true'
+  REQUIRE_VERIFIED_WORKERS: process.env.REQUIRE_VERIFIED_WORKERS === 'true',
+  COMMISSION_RATE: Number(process.env.COMMISSION_RATE || 0),
 };
 
-  if (env.NODE_ENV === 'production') {
-    if (!process.env.JWT_SECRET || process.env.JWT_SECRET,length < 32) {
-      throw new Error('FATAL: JWT_SECRET must be set (>= 32 chars) in production.')
-    }
-    if (!process.env.CORS_ORIGIN || process.env.CORS_ORIGIN === '*') {
-      throw new Error('FATAL: CORS_ORIGIN must be restricted in production.')
-    }
+if (env.NODE_ENV === 'production') {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error('FATAL: JWT_SECRET must be set (>= 32 chars) in production.');
   }
+  if (!process.env.CORS_ORIGIN || process.env.CORS_ORIGIN === '*') {
+    throw new Error('FATAL: CORS_ORIGIN must be restricted in production.');
+  }
+}
 
 module.exports = env;

@@ -26,6 +26,13 @@ export const workersApi = {
     return apiClient.get(ENDPOINTS.WORKER_EARNINGS);
   },
 
+  async getCommissions() {
+    if (ENV.USE_MOCKS) {
+      return { totalDueMAD: 0, totalPaidMAD: 0, items: [] };
+    }
+    return apiClient.get(ENDPOINTS.WORKER_COMMISSIONS);
+  },
+
   async updateProfile(updates) {
     if (ENV.USE_MOCKS) {
       return workersMock.updateProfile(updates);

@@ -165,11 +165,47 @@ async function getEarnings(workerId) {
   };
 }
 
+async function getCommissions(workerId) {
+  const totalsRes = await db.query(
+    `SELECT
+       COALESCE(SUM(CASE WHEN status = 'DUE' THEN amount ELSE 0 END), 0)::int AS total_due_mad,
+       COALESCE(SUM(CASE WHEN status = 'PAID' THEN amount ELSE 0 END), 0)::int AS total_paid_mad
+     FROM commissions
+     WHERE worker_id = $1`,
+    [workerId]
+  );
+
+  const itemsRes = await db.query(
+    `SELECT id, booking_id, final_price, rate, amount, status, created_at
+     FROM commissions
+     WHERE worker_id = $1
+     ORDER BY created_at DESC
+     LIMIT 50`,
+    [workerId]
+  );
+
+  const totals = totalsRes.rows[0];
+  return {
+    totalDueMAD: Number(totals.total_due_mad),
+    totalPaidMAD: Number(totals.total_paid_mad),
+    items: itemsRes.rows.map((r) => ({
+      id: r.id,
+      bookingId: r.booking_id,
+      finalPrice: Number(r.final_price),
+      rate: Number(r.rate),
+      amount: Number(r.amount),
+      status: r.status,
+      createdAt: new Date(r.created_at).toISOString(),
+    })),
+  };
+}
+
 module.exports = {
   getProfile,
   updateProfile,
   updateAvailability,
   getEarnings,
+  getCommissions,
   getVerificationStatus,
   submitVerification,
   adminUpdateVerification,

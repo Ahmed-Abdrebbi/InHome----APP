@@ -34,6 +34,7 @@ export const ENDPOINTS = {
   WORKER_ME: '/workers/me',
   WORKER_AVAILABILITY: '/workers/me/availability',
   WORKER_EARNINGS: '/workers/me/earnings',
+  WORKER_COMMISSIONS: '/workers/me/commissions',
   WORKER_VERIFICATION: '/workers/me/verification',
 
   // AI Assistant

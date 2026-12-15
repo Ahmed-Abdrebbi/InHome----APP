@@ -20,6 +20,11 @@ async function getEarnings(req, res) {
   res.json(earnings);
 }
 
+async function getCommissions(req, res) {
+  const commissions = await workerService.getCommissions(req.user.id);
+  res.json(commissions);
+}
+
 async function getVerification(req, res) {
   const status = workerService.getVerificationStatus(req.user);
   res.json(status);
@@ -35,6 +40,7 @@ module.exports = {
   updateMe,
   updateAvailability,
   getEarnings,
+  getCommissions,
   getVerification,
   submitVerification,
 };

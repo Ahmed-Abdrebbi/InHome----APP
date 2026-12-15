@@ -1,11 +1,12 @@
 // File: src/features/worker/screens/WorkerEarningsScreen.js
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Wallet, TrendingUp, Calendar, CheckCircle } from 'lucide-react-native';
 import { useTheme } from '../../../core/theme';
 import { t } from '../../../core/i18n';
 import { formatPrice } from '../../../core/utils/formatPrice';
 import { useWorkerStore } from '../store/useWorkerStore';
+import { workersApi } from '../api/workersApi';
 import ScreenContainer from '../../../shared/components/ui/ScreenContainer';
 import ScreenHeader from '../../../shared/components/ui/ScreenHeader';
 import Loader from '../../../shared/components/feedback/Loader';
@@ -13,9 +14,11 @@ import Loader from '../../../shared/components/feedback/Loader';
 export const WorkerEarningsScreen = () => {
   const { theme, tokens } = useTheme();
   const { earnings, loadEarnings } = useWorkerStore();
+  const [commissions, setCommissions] = useState(null);
 
   useEffect(() => {
     loadEarnings();
+    workersApi.getCommissions().then(setCommissions).catch(() => {});
   }, [loadEarnings]);
 
   return (
@@ -74,6 +77,24 @@ export const WorkerEarningsScreen = () => {
               {formatPrice(earnings?.monthMAD ?? 0)}
             </Text>
           </View>
+        </View>
+
+        <View
+          style={[
+            styles.statCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              borderRadius: tokens.Radius.md,
+              padding: tokens.Spacing.md,
+              marginTop: tokens.Spacing.md,
+            },
+          ]}
+        >
+          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Commission due</Text>
+          <Text style={[styles.statValue, { color: theme.textPrimary }]}>
+            {formatPrice(commissions?.totalDueMAD ?? 0)}
+          </Text>
         </View>
 
         <Text style={[styles.sectionTitle, { color: theme.textPrimary, marginTop: tokens.Spacing.xl, marginBottom: tokens.Spacing.md }]}>
