@@ -18,7 +18,7 @@ function validateRegister(req) {
     fields.phone = 'Numéro marocain invalide (ex: 0612345678 ou +212612345678).';
   }
   if (!password || typeof password !== 'string' || password.length < 8) {
-    fields.password = 'Le mot de passe doit contenir au moins 6 caractères.';
+    fields.password = 'Le mot de passe doit contenir au moins 8 caractères.';
   }
 
   return Object.keys(fields).length > 0 ? fields : null;

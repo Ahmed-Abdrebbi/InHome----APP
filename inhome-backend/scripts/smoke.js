@@ -5,16 +5,6 @@ const { pool } = require('../config/db');
 const BASE_URL = `http://127.0.0.1:${env.PORT}/api`;
 const results = [];
 
-const badPass = await 
-api('/auth/register', {
-  methid: 'POST', 
-  body: { fullName: 'Short Pass',
-  phone: '0600000001',
-  password: '123456',
-  role: 'CLIENT'
-  },
-}); assert.strictEqual(badPass.status,400)
-
 
 async function api(path, { method = 'GET', token = null, body = null } = {}) {
   const headers = { 'Content-Type': 'application/json' };
@@ -66,6 +56,15 @@ async function run() {
       assert.strictEqual(c.status, 201);
       assert.ok(c.data.token);
       clientToken = c.data.token;
+
+      const badPass = await api('/auth/register', {
+        method: 'POST', 
+        body: { fullName: 'Short Pass',
+        phone: '0600000001',
+        password: '123456',
+        role: 'CLIENT'
+  },
+}); assert.strictEqual(badPass.status,400)
 
       const w = await api('/auth/register', {
         method: 'POST',

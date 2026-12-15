@@ -87,7 +87,7 @@ function validateMessage(req) {
 
 router.use(verifyToken);
 
-router.post('/', bookingLimiter, reuireRole('CLIENT'), validateRequest(validateCreateBooking), bookingController.create);
+router.post('/', bookingLimiter, requireRole('CLIENT'), validateRequest(validateCreateBooking), bookingController.create);
 router.post('/', requireRole('CLIENT'), validateRequest(validateCreateBooking), bookingController.create);
 router.get('/mine', bookingController.getMine);
 router.get('/nearby', requireRole('WORKER'), bookingController.getNearby);
