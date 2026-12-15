@@ -1,0 +1,64 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: inhome
+        ports:
+          - 5436:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:ci_password@127.0.0.1:5436/inhome
+      JWT_SECRET: ci_jwt_secret_at_least_32_characters_long
+      CORS_ORIGIN: http://localhost:8081
+      COMMISSION_RATE: 0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: inhome-backend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: inhome-backend
+        run: npm ci
+
+      - name: Migrate & Seed
+        working-directory: inhome-backend
+        run: |
+          npm run migrate
+          npm run seed
+
+      - name: Run smoke test
+        working-directory: inhome-backend
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          sleep 2
+          npm run smoke
+          STATUS=$?
+          kill $SERVER_PID || true
+          exit $STATUS
