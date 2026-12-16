@@ -99,19 +99,6 @@ CREATE TABLE IF NOT EXISTS devices (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS comissions (
-  id TEXT PRIMARY KEY,
-  booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
-  worker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  final_price INTEGER NOT NULL,
-  rate NUMERIC(4, 3) NOT NULL DEFAULT 0,
-  amount INTEGER NOT NULL DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'DUE' CHECK (status IN ('DUE', 'PAID')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-
-
 CREATE INDEX IF NOT EXISTS idx_users_workers_online ON users (role, is_online, category);
 CREATE INDEX IF NOT EXISTS idx_bookings_status_category ON bookings (status, category_id, expires_at);
 CREATE INDEX IF NOT EXISTS idx_bookings_client ON bookings (client_id, created_at DESC);
@@ -136,6 +123,8 @@ ALTER TABLE users ADD CONSTRAINT users_verification_status_check
   CHECK (verification_status IN ('NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'));
 
 -- Phase 4: Cash commissions
+DROP TABLE IF EXISTS comissions;
+
 CREATE TABLE IF NOT EXISTS commissions (
   id TEXT PRIMARY KEY,
   booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
