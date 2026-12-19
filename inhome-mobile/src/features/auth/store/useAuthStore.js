@@ -58,8 +58,13 @@ export const useAuthStore = create((set, get) => ({
 
   register: async (data) => {
     try {
-      set({ status: 'loading', error: null });
-      const { token, user } = await authApi.register(data);
+      const { deferSignIn, ...payload } = data || {};
+      if (!deferSignIn) {
+        set({ status: 'loading', error: null });
+      } else {
+        set({ error: null });
+      }
+      const { token, user } = await authApi.register(payload);
 
       await secureStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
       await appStorage.setItem(STORAGE_KEYS.USER_DATA, user);
@@ -70,11 +75,24 @@ export const useAuthStore = create((set, get) => ({
         await useSettingsStore.getState().setActiveMode('client');
       }
 
-      set({ token, user, status: 'signedIn', error: null });
+      if (deferSignIn) {
+        set({ token, user, error: null });
+      } else {
+        set({ token, user, status: 'signedIn', error: null });
+        registerForPushNotificationsAsync().catch(() => {});
+      }
       return { success: true, user };
     } catch (error) {
       set({ status: 'signedOut', error: error.message || "Échec de l'inscription" });
       throw error;
+    }
+  },
+
+  completePendingAuth: () => {
+    const { token, user } = get();
+    if (token && user) {
+      set({ status: 'signedIn', error: null });
+      registerForPushNotificationsAsync().catch(() => {});
     }
   },
 

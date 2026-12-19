@@ -11,8 +11,11 @@ export const ROUTES = {
   LOCATION_PERMISSION: 'LocationPermission',
 
   // Auth
+  AUTH_WELCOME: 'AuthWelcome',
   LOGIN: 'Login',
   REGISTER: 'Register',
+  OTP_VERIFICATION: 'OtpVerification',
+  CLIENT_CREATED: 'ClientCreated',
 
   // Client Flow
   MAP_HOME: 'MapHome',

@@ -102,11 +102,13 @@ export default function RegisterScreen({ navigation, route }) {
     try {
       await setActiveMode(role);
       await register({
-        name: trimmedName,
+        fullName: trimmedName,
         phone: normalizedPhone,
         password,
-        role,
+        role: role.toUpperCase(),
+        deferSignIn: true,
       });
+      navigation.navigate(ROUTES.OTP_VERIFICATION, { phone: normalizedPhone });
     } catch (e) {
       setLocalError(e?.message || "Impossible de créer le compte. Réessayez.");
     }

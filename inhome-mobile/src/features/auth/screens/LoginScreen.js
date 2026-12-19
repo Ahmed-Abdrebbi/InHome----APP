@@ -225,7 +225,7 @@ export default function LoginScreen({ navigation }) {
       <View style={styles.footer}>
         <View style={styles.signupRow}>
           <Text style={styles.signupPrompt}>Pas encore de compte ?</Text>
-          <Pressable onPress={() => navigation.navigate(ROUTES.WELCOME)} hitSlop={8}>
+          <Pressable onPress={() => navigation.navigate(ROUTES.AUTH_WELCOME)} hitSlop={8}>
             <Text style={styles.signupLink}>Créer un compte</Text>
           </Pressable>
         </View>
