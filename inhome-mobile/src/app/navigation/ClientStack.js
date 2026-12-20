@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ROUTES } from './routes';
 import { useTheme } from '../../core/theme';
+import { PaymentConfirmationScreen } from '../../features/tracking/screens/PaymentConfirmationScreen'
 
 // Home & Search
 import MapHomeScreen from '../../features/home/screens/MapHomeScreen';
@@ -62,6 +63,7 @@ export const ClientStack = () => {
       <Stack.Screen name={ROUTES.MAP_HOME} component={MapHomeScreen} />
       <Stack.Screen name={ROUTES.ZOOMED_MAP} component={ZoomedMapScreen} />
       <Stack.Screen name={ROUTES.ZOOME_MAP} component={ZoomedMapScreen} />
+      <Stack.Screen name={ROUTES.PAYMENT_CONFIRMATION} component={PaymentConfirmationScreen} />
       <Stack.Screen
         name={ROUTES.SEARCH_SERVICE}
         component={SearchServiceScreen}
