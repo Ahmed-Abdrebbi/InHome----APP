@@ -36,6 +36,7 @@ export const ROUTES = {
   SEARCHING_RADAR: 'SearchingRadar',
   OFFERS_LIST: 'OffersList',
   JOB_TRACKING: 'JobTracking',
+  PAYMENT_CONFIRMATION: 'PaymentConfirmation',
   HISTORY: 'History',
   AI_CHAT_ASSISTANT: 'AIChatAssistant',
 
