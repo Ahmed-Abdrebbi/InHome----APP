@@ -1,30 +1,24 @@
-// File: App.js
 import React from 'react';
-import {
-  useFonts,
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-} from '@expo-google-fonts/plus-jakarta-sans';
-import AppProviders from './src/app/providers/AppProviders';
-import RootNavigator from './src/app/navigation/RootNavigator';
+import { View, Text, StyleSheet } from 'react-native';
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-  });
-
-  if (!fontsLoaded) {
-    return null;
-  }
-
   return (
-    <AppProviders>
-      <RootNavigator />
-    </AppProviders>
+    <View style={styles.root}>
+      <Text style={styles.text}>InHome.ma — Clean Frontend Starter</Text>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#09112F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: {
+    color: '#DDE1FF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+});
