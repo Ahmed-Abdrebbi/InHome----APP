@@ -38,13 +38,14 @@ export const JobTrackingScreen = () => {
   };
 
   const handleFinish = async () => {
-    await advanceStatus(BOOKING_STATUSES.COMPLETED);
-    navigation.navigate(ROUTES.RATING, {
-      bookingId: jobId,
-      providerId: activeJob?.assignedWorker?.id,
-      providerName: activeJob?.assignedWorker?.fullName || 'Artisan',
-    });
-  };
+  await advanceStatus(BOOKING_STATUSES.COMPLETED);
+  navigation.navigate(ROUTES.PAYMENT_CONFIRMATION, {
+    bookingId: jobId,
+    providerId: activeJob?.assignedWorker?.id,
+    providerName: activeJob?.assignedWorker?.fullName || 'Artisan',
+    amount: activeJob?.finalPrice || activeJob?.proposedPrice || 80,
+  });
+};
 
   return (
     <ScreenContainer>
