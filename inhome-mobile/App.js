@@ -4,7 +4,7 @@ import { View, Text, StyleSheet } from 'react-native';
 export default function App() {
   return (
     <View style={styles.root}>
-      <Text style={styles.text}>InHome.ma — Clean Frontend Starter</Text>
+      <Text style={styles.text}>rebuilding</Text>
     </View>
   );
 }
