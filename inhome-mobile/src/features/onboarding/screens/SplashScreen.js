@@ -1,300 +1,322 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  StatusBar,
+  Animated,
+  Dimensions,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
   Defs,
-  G,
-  Path,
   Pattern,
   Rect,
-  Circle,
+  Path,
+  G,
   RadialGradient,
   Stop,
 } from 'react-native-svg';
-import {
-  useFonts,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_700Bold,
-} from '@expo-google-fonts/plus-jakarta-sans';
+import { majorelleTheme } from '../../../core/theme/themes/majorelle';
+import { tokens } from '../../../core/theme/tokens';
 
-const COLORS = {
-  navy: '#0A1230', 
-  navyMid: '#0E1B46', 
-  navyLight: '#1B2A63', 
-  saffron: '#FFB300', 
-  saffronDim: '#FFBA38', 
-  blue: '#1023D7', 
-  textPrimary: '#F4F6FF', 
-  textMuted: 'rgba(214, 196, 172, 0.8)', 
-  dot: 'rgba(255, 179, 0, 0.6)', 
-  pattern: '#FFD79B', 
-};
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-const TILE = 104; 
-const GLOW_CANVAS = 300; 
-const MIN_DURATION_MS = 1200;
-
-
-function ZelligePattern() {
-  return (
-    <Svg style={[StyleSheet.absoluteFill, { opacity: 0.05 }]}>
-      <Defs>
-        <Pattern id="zellige" patternUnits="userSpaceOnUse" width="72" height="72">
-          <G fill="none" stroke={COLORS.pattern} strokeLinejoin="round" strokeWidth="1.25">
-            <Rect x="24" y="36" width="24" height="24" />
-            <Rect x="24" y="24" width="24" height="24" transform="rotate(45 36 36)" />
-            <Path d="M0 36 L16 36 M56 36 L72 36 M36 0 L36 16 M36 56 L36 72" />
-            <Path d="M0 0 L18 18 M54 54 L72 72 M72 0 L54 18 M18 54 L0 72" />
-            <Rect x="-8" y="-8" width="16" height="16" transform="rotate(45 0 0)" />
-            <Rect x="64" y="-8" width="16" height="16" transform="rotate(45 72 0)" />
-            <Rect x="-8" y="64" width="16" height="16" transform="rotate(45 0 72)" />
-            <Rect x="64" y="64" width="16" height="16" transform="rotate(45 72 72)" />
-          </G>
-        </Pattern>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#zellige)" />
-    </Svg>
-  );
-}
-
-function AmbientGlows({ width, height }) {
-  const cx = width / 2;
-  const saffronY = height / 2;
-  const blueY = (height * 2) / 3 + 192;
-
-  return (
-    <Svg style={StyleSheet.absoluteFill}>
-      <Defs>
-        <RadialGradient id="glowSaffron" cx={cx} cy={saffronY} r="280" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={COLORS.saffron} stopOpacity="0.09" />
-          <Stop offset="0.35" stopColor={COLORS.saffron} stopOpacity="0.07" />
-          <Stop offset="0.65" stopColor={COLORS.saffron} stopOpacity="0.03" />
-          <Stop offset="1" stopColor={COLORS.saffron} stopOpacity="0" />
-        </RadialGradient>
-        <RadialGradient id="glowBlue" cx={cx} cy={blueY} r="330" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={COLORS.blue} stopOpacity="0.12" />
-          <Stop offset="0.35" stopColor={COLORS.blue} stopOpacity="0.095" />
-          <Stop offset="0.65" stopColor={COLORS.blue} stopOpacity="0.04" />
-          <Stop offset="1" stopColor={COLORS.blue} stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#glowSaffron)" />
-      <Rect width="100%" height="100%" fill="url(#glowBlue)" />
-    </Svg>
-  );
-}
-
-function IconGlow() {
-  const c = GLOW_CANVAS / 2;
-
-  return (
-    <Svg width={GLOW_CANVAS} height={GLOW_CANVAS} style={styles.iconGlow}>
-      <Defs>
-        <RadialGradient id="haloOuter" cx={c} cy={c} r="150" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={COLORS.saffron} stopOpacity="0.22" />
-          <Stop offset="0.35" stopColor={COLORS.saffron} stopOpacity="0.17" />
-          <Stop offset="0.6" stopColor={COLORS.saffron} stopOpacity="0.08" />
-          <Stop offset="0.8" stopColor={COLORS.saffron} stopOpacity="0.03" />
-          <Stop offset="1" stopColor={COLORS.saffron} stopOpacity="0" />
-        </RadialGradient>
-        <RadialGradient id="haloInner" cx={c} cy={c} r="90" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={COLORS.saffronDim} stopOpacity="0.35" />
-          <Stop offset="0.55" stopColor={COLORS.saffronDim} stopOpacity="0.28" />
-          <Stop offset="0.67" stopColor={COLORS.saffronDim} stopOpacity="0.175" />
-          <Stop offset="0.8" stopColor={COLORS.saffronDim} stopOpacity="0.055" />
-          <Stop offset="0.93" stopColor={COLORS.saffronDim} stopOpacity="0.008" />
-          <Stop offset="1" stopColor={COLORS.saffronDim} stopOpacity="0" />
-        </RadialGradient>
-        <RadialGradient id="dropShadow" cx={c} cy={c + 20} r="110" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={COLORS.saffron} stopOpacity="0.39" />
-          <Stop offset="0.29" stopColor={COLORS.saffron} stopOpacity="0.29" />
-          <Stop offset="0.4" stopColor={COLORS.saffron} stopOpacity="0.21" />
-          <Stop offset="0.51" stopColor={COLORS.saffron} stopOpacity="0.13" />
-          <Stop offset="0.73" stopColor={COLORS.saffron} stopOpacity="0.028" />
-          <Stop offset="1" stopColor={COLORS.saffron} stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Circle cx={c} cy={c} r="150" fill="url(#haloOuter)" />
-      <Circle cx={c} cy={c} r="90" fill="url(#haloInner)" />
-      <Circle cx={c} cy={c + 20} r="110" fill="url(#dropShadow)" />
-    </Svg>
-  );
-}
-
-
-function HouseIcon() {
-  return (
-    <Svg width={56} height={56} viewBox="0 0 56 56" fill="none">
-      <Path
-        d="M28 8L10 23V46C10 47.1 10.9 48 12 48H44C45.1 48 46 47.1 46 46V23L28 8Z"
-        fill={COLORS.navy}
-      />
-      <Path
-        d="M23 48V32C23 29.2386 25.2386 27 28 27C30.7614 27 33 29.2386 33 32V48H23Z"
-        fill={COLORS.saffron}
-      />
-      <Path
-        d="M28 30C26.6193 30 25.5 31.1193 25.5 32.5C25.5 33.37 25.95 34.13 26.63 34.56L26.5 44H29.5L29.37 34.56C30.05 34.13 30.5 33.37 30.5 32.5C30.5 31.1193 29.3807 30 28 30ZM28 31.5C28.5523 31.5 29 31.9477 29 32.5C29 32.8 28.87 33.06 28.66 33.24L28 32.7L27.34 33.24C27.13 33.06 27 32.8 27 32.5C27 31.9477 27.4477 31.5 28 31.5Z"
-        fill={COLORS.navy}
-      />
-    </Svg>
-  );
-}
-
-
-export default function SplashScreen({ onFinish }) {
-  const { width, height } = useWindowDimensions();
-  const [fontsLoaded] = useFonts({
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_700Bold,
-  });
+export default function SplashScreen({ navigation }) {
+  const { colors, gradients } = majorelleTheme;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.94)).current;
 
   useEffect(() => {
-    if (!fontsLoaded || !onFinish) return undefined;
-    const timer = setTimeout(onFinish, MIN_DURATION_MS);
-    return () => clearTimeout(timer);
-  }, [fontsLoaded, onFinish]);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 650,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 7,
+        tension: 45,
+        useNativeDriver: true,
+      }),
+    ]).start();
 
-  // Avoid showing the wordmark in a fallback font for a split second
-  if (!fontsLoaded) {
-    return <View style={styles.boot} />;
-  }
+    const timer = setTimeout(() => {
+      if (navigation?.replace) {
+        navigation.replace('Welcome');
+      }
+    }, 2400);
+
+    return () => clearTimeout(timer);
+  }, [fadeAnim, scaleAnim, navigation]);
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="light" />
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+      <StatusBar
+        barStyle="light-content"
+        translucent
+        backgroundColor="transparent"
+      />
 
-      {/* Night background: top -> bottom gradient */}
+      {/* 1. Majorelle Night Atmospheric Canvas */}
       <LinearGradient
-        colors={[COLORS.navy, COLORS.navyMid, COLORS.navyLight]}
+        colors={gradients.majorelleCanvas}
+        locations={[0, 0.5, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
 
-      <AmbientGlows width={width} height={height} />
-      <ZelligePattern />
+      {/* 2. Ambient Saffron & Majorelle Luminescence (Radial Glows) */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width={SCREEN_WIDTH} height={SCREEN_HEIGHT}>
+          <Defs>
+            <RadialGradient id="saffronGlow" cx="50%" cy="48%" r="45%">
+              <Stop offset="0%" stopColor="#FFB300" stopOpacity="0.18" />
+              <Stop offset="55%" stopColor="#FFB300" stopOpacity="0.06" />
+              <Stop offset="100%" stopColor="#FFB300" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="majorelleGlow" cx="50%" cy="68%" r="50%">
+              <Stop offset="0%" stopColor="#1023D7" stopOpacity="0.24" />
+              <Stop offset="65%" stopColor="#1023D7" stopOpacity="0.08" />
+              <Stop offset="100%" stopColor="#1023D7" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#majorelleGlow)" />
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#saffronGlow)" />
+        </Svg>
+      </View>
 
-      <View style={styles.center}>
-        {/* Saffron app icon tile */}
-        <View style={styles.tileWrap}>
-          <IconGlow />
-          <View style={styles.tile}>
-            {/* Soft light: dark at bottom-left, white at top-right (two segments to avoid a gray tint) */}
+      {/* 3. Moroccan Geometric 8-Point Zellige Star Lattice Watermark (5% Opacity) */}
+      <View style={[StyleSheet.absoluteFill, styles.zelligeLayer]} pointerEvents="none">
+        <Svg width="100%" height="100%">
+          <Defs>
+            <Pattern
+              id="zellige-octagram"
+              width="72"
+              height="72"
+              patternUnits="userSpaceOnUse"
+            >
+              <G
+                fill="none"
+                stroke="#FFD79B"
+                strokeWidth="1.25"
+                strokeLinejoin="round"
+              >
+                {/* Square 1 */}
+                <Rect x="24" y="24" width="24" height="24" />
+                {/* Square 2 rotated 45 deg (Khatam Sulayman 8-point star) */}
+                <Rect
+                  x="24"
+                  y="24"
+                  width="24"
+                  height="24"
+                  transform="rotate(45 36 36)"
+                />
+                {/* Orthogonal & Diagonal connection ties */}
+                <Path d="M0 36 L16 36 M56 36 L72 36 M36 0 L36 16 M36 56 L36 72" />
+                <Path d="M0 0 L18 18 M54 54 L72 72 M72 0 L54 18 M18 54 L0 72" />
+                {/* Corner star fragments */}
+                <Rect
+                  x="-8"
+                  y="-8"
+                  width="16"
+                  height="16"
+                  transform="rotate(45 0 0)"
+                />
+                <Rect
+                  x="64"
+                  y="-8"
+                  width="16"
+                  height="16"
+                  transform="rotate(45 72 0)"
+                />
+                <Rect
+                  x="-8"
+                  y="64"
+                  width="16"
+                  height="16"
+                  transform="rotate(45 0 72)"
+                />
+                <Rect
+                  x="64"
+                  y="64"
+                  width="16"
+                  height="16"
+                  transform="rotate(45 72 72)"
+                />
+              </G>
+            </Pattern>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#zellige-octagram)" />
+        </Svg>
+      </View>
+
+      {/* 4. Centered Identity Core */}
+      <Animated.View
+        style={[
+          styles.identityCore,
+          {
+            opacity: fadeAnim,
+            transform: [{ translateY: -8 }, { scale: scaleAnim }],
+          },
+        ]}
+      >
+        {/* Radiant Saffron App Icon Container */}
+        <View style={styles.iconWrapper}>
+          {/* Outer Radiant Halo */}
+          <View style={styles.outerHalo} />
+          <View style={styles.innerHalo} />
+
+          {/* 104x104 Icon Surface Tile */}
+          <View style={styles.iconTile}>
+            {/* Subtle internal specular edge light */}
             <LinearGradient
               colors={[
-                'rgba(0,0,0,0.10)',
-                'rgba(0,0,0,0)',
-                'rgba(255,255,255,0)',
-                'rgba(255,255,255,0.40)',
+                'rgba(255, 255, 255, 0.38)',
+                'rgba(255, 255, 255, 0)',
+                'rgba(0, 0, 0, 0.12)',
               ]}
-              locations={[0, 0.5, 0.5, 1]}
-              start={{ x: 0, y: 1 }}
-              end={{ x: 1, y: 0 }}
+              locations={[0, 0.5, 1]}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 1 }}
               style={StyleSheet.absoluteFill}
             />
-            <HouseIcon />
+
+            {/* Artisan Home Silhouette with Crafted Wrench Keyway (#0A1230) */}
+            <Svg width={56} height={56} viewBox="0 0 56 56" fill="none">
+              {/* House Shell + Geometric Gable Roof */}
+              <Path
+                d="M28 8L10 23V46C10 47.1 10.9 48 12 48H44C45.1 48 46 47.1 46 46V23L28 8Z"
+                fill="#0A1230"
+              />
+              {/* Door Arch Portal Cutout (Saffron #FFB300) */}
+              <Path
+                d="M23 48V32C23 29.2386 25.2386 27 28 27C30.7614 27 33 29.2386 33 32V48H23Z"
+                fill="#FFB300"
+              />
+              {/* Wrench Head Silhouette Floating in Portal Entry (#0A1230) */}
+              <Path
+                d="M28 30C26.6193 30 25.5 31.1193 25.5 32.5C25.5 33.37 25.95 34.13 26.63 34.56L26.5 44H29.5L29.37 34.56C30.05 34.13 30.5 33.37 30.5 32.5C30.5 31.1193 29.3807 30 28 30ZM28 31.5C28.5523 31.5 29 31.9477 29 32.5C29 32.8 28.87 33.06 28.66 33.24L28 32.7L27.34 33.24C27.13 33.06 27 32.8 27 32.5C27 31.9477 27.4477 31.5 28 31.5Z"
+                fill="#0A1230"
+              />
+            </Svg>
           </View>
         </View>
 
-        {/* Wordmark */}
-        <View style={styles.wordmark}>
-          <Text style={styles.brand}>InHome</Text>
-          <Text style={styles.tld}>.ma</Text>
+        {/* Wordmark & Top-Level Domain Identifier */}
+        <View style={styles.wordmarkRow}>
+          <Text style={styles.brandMain}>InHome</Text>
+          <Text style={styles.brandTld}>.ma</Text>
         </View>
 
-        {/* Bilingual tagline */}
-        <View style={styles.tagline}>
-          <Text style={styles.taglineLatin}>Services d'Artisans</Text>
-          <View style={styles.dot} />
-          <Text style={styles.taglineArabic}>خدمات منزلية</Text>
+        {/* Minimal Sub-brand Descriptor in Balanced Bilingual Darija Harmony */}
+        <View style={styles.subtitleRow}>
+          <Text style={styles.subtitleFr}>SERVICES D'ARTISANS</Text>
+          <View style={styles.separatorDot} />
+          <Text style={styles.subtitleAr}>خدمات منزلية</Text>
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  boot: {
+  container: {
     flex: 1,
-    backgroundColor: COLORS.navy,
-  },
-  root: {
-    flex: 1,
-    backgroundColor: COLORS.navy,
+    justifyContent: 'center',
+    alignItems: 'center',
     overflow: 'hidden',
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ translateY: -8 }],
+  zelligeLayer: {
+    opacity: 0.05,
   },
-  tileWrap: {
-    width: TILE,
-    height: TILE,
+  identityCore: {
+    zIndex: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconGlow: {
+  iconWrapper: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outerHalo: {
     position: 'absolute',
-    left: (TILE - GLOW_CANVAS) / 2,
-    top: (TILE - GLOW_CANVAS) / 2,
+    width: 152,
+    height: 152,
+    borderRadius: 44,
+    backgroundColor: 'rgba(255, 179, 0, 0.16)',
   },
-  tile: {
-    width: TILE,
-    height: TILE,
-    borderRadius: 28,
-    backgroundColor: COLORS.saffron,
+  innerHalo: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 34,
+    backgroundColor: 'rgba(255, 186, 56, 0.28)',
+  },
+  iconTile: {
+    width: 104,
+    height: 104,
+    borderRadius: tokens.radius.iconTile,
+    backgroundColor: '#FFB300',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    // iOS & Android Radiant Saffron Elevation
+    shadowColor: '#FFB300',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.45,
+    shadowRadius: 28,
+    elevation: 16,
   },
-  wordmark: {
+  wordmarkRow: {
     marginTop: 28,
     flexDirection: 'row',
     alignItems: 'baseline',
   },
-  brand: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+  brandMain: {
+    fontFamily: tokens.fonts.bold,
     fontSize: 32,
     lineHeight: 40,
-    letterSpacing: -0.8,
-    color: COLORS.textPrimary,
+    fontWeight: '700',
+    color: '#F4F6FF',
+    letterSpacing: -0.6,
   },
-  tld: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+  brandTld: {
+    fontFamily: tokens.fonts.bold,
     fontSize: 20,
     lineHeight: 26,
+    fontWeight: '700',
+    color: '#FFB300',
     marginLeft: 2,
-    color: COLORS.saffron,
   },
-  tagline: {
+  subtitleRow: {
     marginTop: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  taglineLatin: {
-    fontFamily: 'PlusJakartaSans_500Medium',
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: COLORS.textMuted,
-  },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.dot,
-  },
-  
-  taglineArabic: {
+  subtitleFr: {
+    fontFamily: tokens.fonts.medium,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: COLORS.textMuted,
+    letterSpacing: 1.1,
+    color: 'rgba(214, 196, 172, 0.82)',
+  },
+  separatorDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 179, 0, 0.6)',
+  },
+  subtitleAr: {
+    fontFamily: tokens.fonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500',
+    color: 'rgba(214, 196, 172, 0.82)',
   },
 });
