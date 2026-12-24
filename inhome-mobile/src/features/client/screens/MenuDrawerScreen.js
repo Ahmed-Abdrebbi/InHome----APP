@@ -152,10 +152,13 @@ export default function MenuDrawerScreen({
 
   const handleNavigate = (key, routeName) => {
     setSelectedKey(key);
-    handleClose();
     if (routeName && navigation?.navigate) {
+      if (typeof onClose === 'function') onClose();
+      else navigation?.closeDrawer?.();
       navigation.navigate(routeName);
+      return;
     }
+    handleClose();
   };
 
   const handleBecomeWorkerPress = () => {
@@ -405,7 +408,7 @@ export default function MenuDrawerScreen({
                   key={ch.label}
                   accessibilityRole="button"
                   accessibilityLabel={ch.label}
-                  onPress={() => Linking.openURL?.(ch.url)}
+                  onPress={() => Linking.openURL?.(ch.url)?.catch(() => {})}
                   style={({ pressed }) => [
                     styles.socialBtn,
                     pressed && styles.socialBtnPressed,
