@@ -13,6 +13,7 @@ import OtpVerificationScreen from '../../features/auth/screens/OtpVerificationSc
 import ClientCreatedScreen from '../../features/auth/screens/ClientCreatedScreen';
 import ForgotPasswordScreen from '../../features/auth/screens/ForgotPasswordScreen';
 import MenuDrawerScreen from '../../features/client/screens/MenuDrawerScreen';
+import MapHomeScreen from '../../features/client/screens/MapHomeScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -42,6 +43,7 @@ export default function RootNavigator() {
         <Stack.Screen name={ROUTES.FORGOT_PASSWORD} component={ForgotPasswordScreen} />
 
         {/* Client (ready screens) */}
+        <Stack.Screen name={ROUTES.MAP_HOME} component={MapHomeScreen} />
         <Stack.Screen
           name={ROUTES.MENU_DRAWER}
           component={MenuDrawerScreen}
