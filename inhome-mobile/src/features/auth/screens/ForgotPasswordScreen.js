@@ -118,7 +118,9 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   const [errorMessage, setErrorMessage] = useState('');
 
   const normalizePhone = (raw) => {
-    const digits = raw.replace(/\D/g, '');
+    let digits = raw.replace(/\D/g, '');
+    if (digits.startsWith('00212')) digits = digits.slice(5);
+    else if (digits.startsWith('212')) digits = digits.slice(3);
     const stripped = digits.startsWith('0') ? digits.slice(1) : digits;
     return `+212${stripped}`;
   };
@@ -136,6 +138,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   };
 
   const handleSubmit = async () => {
+    if (submitting) return;
     setErrorMessage('');
     const digits = phone.replace(/\D/g, '');
     if (!digits) {
@@ -161,7 +164,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
         lang: locale,
       });
     } catch (err) {
-      setErrorMessage(err?.message || t.sendFailed);
+      setErrorMessage(t.sendFailed);
     } finally {
       setSubmitting(false);
     }

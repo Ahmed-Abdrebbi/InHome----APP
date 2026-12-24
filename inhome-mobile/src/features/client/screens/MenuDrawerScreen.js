@@ -41,7 +41,7 @@ const COPY = {
   fr: {
     verifiedClient: 'Client vérifié',
     activeBookings: (n) => `${n} en cours`,
-    favoritesCount: (n) => `${n} saved`,
+    favoritesCount: (n) => `${n} enregistrés`,
     supportBadge: '24/7',
     becomeWorker: 'Devenir prestataire',
     versionLabel: 'InHome.ma v1.2',
@@ -112,9 +112,9 @@ export default function MenuDrawerScreen({
   navigation,
   route,
   activeRoute = 'bookings',
-  activeBookingsCount = 2,
-  favoritesCount = 4,
-  hasUnreadNotifications = true,
+  activeBookingsCount = 0,
+  favoritesCount = 0,
+  hasUnreadNotifications = false,
   onClose,
   onBecomeWorker,
 }) {
