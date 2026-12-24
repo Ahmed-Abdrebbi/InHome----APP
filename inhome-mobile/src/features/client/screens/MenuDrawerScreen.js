@@ -41,7 +41,7 @@ const COPY = {
   fr: {
     verifiedClient: 'Client vérifié',
     activeBookings: (n) => `${n} en cours`,
-    favoritesCount: (n) => `${n} enregistrés`,
+    favoritesCount: (n) => `${n} saved`,
     supportBadge: '24/7',
     becomeWorker: 'Devenir prestataire',
     versionLabel: 'InHome.ma v1.2',
@@ -112,9 +112,9 @@ export default function MenuDrawerScreen({
   navigation,
   route,
   activeRoute = 'bookings',
-  activeBookingsCount = 0,
-  favoritesCount = 0,
-  hasUnreadNotifications = false,
+  activeBookingsCount = 2,
+  favoritesCount = 4,
+  hasUnreadNotifications = true,
   onClose,
   onBecomeWorker,
 }) {
@@ -152,13 +152,10 @@ export default function MenuDrawerScreen({
 
   const handleNavigate = (key, routeName) => {
     setSelectedKey(key);
-    if (routeName && navigation?.navigate) {
-      if (typeof onClose === 'function') onClose();
-      else navigation?.closeDrawer?.();
-      navigation.navigate(routeName);
-      return;
-    }
     handleClose();
+    if (routeName && navigation?.navigate) {
+      navigation.navigate(routeName);
+    }
   };
 
   const handleBecomeWorkerPress = () => {
@@ -408,7 +405,7 @@ export default function MenuDrawerScreen({
                   key={ch.label}
                   accessibilityRole="button"
                   accessibilityLabel={ch.label}
-                  onPress={() => Linking.openURL?.(ch.url)?.catch(() => {})}
+                  onPress={() => Linking.openURL?.(ch.url)}
                   style={({ pressed }) => [
                     styles.socialBtn,
                     pressed && styles.socialBtnPressed,

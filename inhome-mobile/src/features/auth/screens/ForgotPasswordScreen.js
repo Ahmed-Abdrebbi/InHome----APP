@@ -118,9 +118,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   const [errorMessage, setErrorMessage] = useState('');
 
   const normalizePhone = (raw) => {
-    let digits = raw.replace(/\D/g, '');
-    if (digits.startsWith('00212')) digits = digits.slice(5);
-    else if (digits.startsWith('212')) digits = digits.slice(3);
+    const digits = raw.replace(/\D/g, '');
     const stripped = digits.startsWith('0') ? digits.slice(1) : digits;
     return `+212${stripped}`;
   };
@@ -138,7 +136,6 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   };
 
   const handleSubmit = async () => {
-    if (submitting) return;
     setErrorMessage('');
     const digits = phone.replace(/\D/g, '');
     if (!digits) {
@@ -154,17 +151,15 @@ export default function ForgotPasswordScreen({ navigation, route }) {
         await authStore.requestPasswordReset({ phone: formattedPhone });
       } else if (typeof authStore.sendOtp === 'function') {
         await authStore.sendOtp({ phone: formattedPhone, purpose: 'reset' });
-      } else {
-        throw new Error(t.sendFailed);
       }
 
-      navigation?.navigate?.(ROUTES?.OTP || 'OtpVerification',
+      navigation?.navigate?.(ROUTES?.OTP || 'OtpVerification', {
         phone: formattedPhone,
         purpose: 'reset',
         lang: locale,
       });
     } catch (err) {
-      setErrorMessage(t.sendFailed);
+      setErrorMessage(err?.message || t.sendFailed);
     } finally {
       setSubmitting(false);
     }
