@@ -151,9 +151,11 @@ export default function ForgotPasswordScreen({ navigation, route }) {
         await authStore.requestPasswordReset({ phone: formattedPhone });
       } else if (typeof authStore.sendOtp === 'function') {
         await authStore.sendOtp({ phone: formattedPhone, purpose: 'reset' });
+      } else {
+        throw new Error(t.sendFailed);
       }
 
-      navigation?.navigate?.(ROUTES?.OTP || 'OtpVerification', {
+      navigation?.navigate?.(ROUTES?.OTP || 'OtpVerification',
         phone: formattedPhone,
         purpose: 'reset',
         lang: locale,
