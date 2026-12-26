@@ -1,0 +1,25 @@
+export const ENDPOINTS = {
+  AUTH_REGISTER: "/auth/register",
+  AUTH_LOGIN: "/auth/login",
+  AUTH_ME: "/auth/me",
+  PROVIDERS_NEARBY: "/providers/nearby",
+  BOOKINGS: "/bookings",
+  BOOKINGS_MINE: "/bookings/mine",
+  BOOKINGS_NEARBY: "/bookings/nearby",
+  BOOKING_BY_ID: (id) => `/bookings/${id}`,
+  BOOKING_CANCEL: (id) => `/bookings/${id}/cancel`,
+  BOOKING_STATUS: (id) => `/bookings/${id}/status`,
+  BOOKING_OFFERS: (id) => `/bookings/${id}/offers`,
+  OFFER_ACCEPT: (id) => `/offers/${id}/accept`,
+  BOOKING_LOCATION: (id) => `/bookings/${id}/location`,
+  BOOKING_MESSAGES: (id) => `/bookings/${id}/messages`,
+  RATINGS: "/ratings",
+  WORKER_ME: "/workers/me",
+  WORKER_AVAILABILITY: "/workers/me/availability",
+  WORKER_EARNINGS: "/workers/me/earnings",
+  WORKER_COMMISSIONS: "/workers/me/commissions",
+  WORKER_VERIFICATION: "/workers/me/verification",
+  DEVICES: "/devices",
+};
+
+export default ENDPOINTS;
