@@ -24,6 +24,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { ROUTES } from '../../../app/navigation/routes';
+import clientApi from '../api/clientApi';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -220,6 +221,13 @@ export default function JobTrackingScreen({ navigation, route }) {
   const [showTraffic, setShowTraffic] = useState(true);
   const dashAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const jobId = route?.params?.jobId || route?.params?.bookingId;
+    if (!jobId) return;
+    clientApi.getBookingById(jobId).catch(() => {});
+    clientApi.getWorkerLocation(jobId).catch(() => {});
+  }, [route?.params?.jobId, route?.params?.bookingId]);
 
   useEffect(() => {
     const dashLoop = Animated.loop(

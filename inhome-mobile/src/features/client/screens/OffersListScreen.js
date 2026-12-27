@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import Svg, { Path, Pattern, Rect, Text as SvgText } from 'react-native-svg';
 import { ROUTES } from '../../../app/navigation/routes';
+import clientApi from '../api/clientApi';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
 
 const PALETTE = {
@@ -252,9 +253,17 @@ export default function OffersListScreen({ navigation, route }) {
     setOffers((prev) => prev.filter((o) => o.id !== id));
   };
 
-  const handleAccept = (offer) => {
-    navigation?.navigate?.(ROUTES.ARTISAN_TRACKING || ROUTES.MAP_HOME, {
+  const handleAccept = async (offer) => {
+    let jobId = route?.params?.bookingId;
+    try {
+      if (offer?.id && !String(offer.id).startsWith('o_')) {
+        const res = await clientApi.acceptOffer(offer.id);
+        jobId = res?.booking?.id || jobId;
+      }
+    } catch {}
+    navigation?.navigate?.(ROUTES.JOB_TRACKING || ROUTES.MAP_HOME, {
       ...route?.params,
+      jobId,
       selectedOffer: offer,
       price: offer.price,
       lang: locale,

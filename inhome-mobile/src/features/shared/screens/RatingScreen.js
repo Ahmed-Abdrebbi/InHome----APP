@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ROUTES } from '../../../app/navigation/routes';
+import clientApi from '../../client/api/clientApi';
 
 const COMPLIMENTS = [
   'Ponctuel',
@@ -44,7 +45,13 @@ export default function RatingScreen({ navigation, route }) {
     );
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    const bookingId = route?.params?.bookingId;
+    if (bookingId) {
+      try {
+        await clientApi.submitRating({ bookingId, rating: stars, comment });
+      } catch {}
+    }
     navigation?.reset?.({
       index: 0,
       routes: [{ name: ROUTES.MAP_HOME }],
