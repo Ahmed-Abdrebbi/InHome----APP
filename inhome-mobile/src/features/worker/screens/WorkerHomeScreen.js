@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pressable,
   StatusBar,
@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
 import { ROUTES } from '../../../app/navigation/routes';
+import workerApi from '../api/workerApi';
 
 const SAMPLE_REQUEST = {
   id: 'bk_demo_1',
@@ -29,6 +30,15 @@ export default function WorkerHomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const [isOnline, setIsOnline] = useState(true);
 
+  useEffect(() => {
+    workerApi.getNearbyBookings().catch(() => {});
+  }, []);
+
+  const handleToggleOnline = (val) => {
+    setIsOnline(val);
+    workerApi.updateAvailability(val).catch(() => {});
+  };
+
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
@@ -42,7 +52,7 @@ export default function WorkerHomeScreen({ navigation }) {
           </Text>
           <Switch
             value={isOnline}
-            onValueChange={setIsOnline}
+            onValueChange={handleToggleOnline}
             trackColor={{ false: '#2C3352', true: '#3FD7C4' }}
             thumbColor="#FFFFFF"
           />

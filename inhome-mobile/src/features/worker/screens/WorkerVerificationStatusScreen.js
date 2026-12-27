@@ -1,12 +1,22 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ROUTES } from '../../../app/navigation/routes';
+import workerApi from '../api/workerApi';
 
 export default function WorkerVerificationStatusScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
-  const status = route?.params?.status || 'PENDING'; // PENDING | APPROVED | REJECTED
+  const [remoteStatus, setRemoteStatus] = useState(null);
+
+  useEffect(() => {
+    workerApi
+      .getVerification()
+      .then((res) => setRemoteStatus(res?.verificationStatus))
+      .catch(() => {});
+  }, []);
+
+  const status = remoteStatus || route?.params?.status || 'PENDING'; // PENDING | APPROVED | REJECTED
 
   const isApproved = status === 'APPROVED';
   const isRejected = status === 'REJECTED';

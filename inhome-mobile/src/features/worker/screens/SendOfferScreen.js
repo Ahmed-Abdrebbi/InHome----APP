@@ -3,6 +3,7 @@ import { Pressable, StatusBar, StyleSheet, Text, TextInput, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ROUTES } from '../../../app/navigation/routes';
+import workerApi from '../api/workerApi';
 
 export default function SendOfferScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -11,9 +12,19 @@ export default function SendOfferScreen({ navigation, route }) {
   const [eta, setEta] = useState('15');
   const [message, setMessage] = useState('');
 
-  const handleSend = () => {
+  const handleSend = async () => {
+    const numPrice = Number(price) || request.price;
+    try {
+      if (request?.id && !String(request.id).startsWith('bk_demo')) {
+        await workerApi.sendOffer(request.id, {
+          price: numPrice,
+          etaMinutes: Number(eta) || 15,
+          message,
+        });
+      }
+    } catch {}
     navigation?.navigate?.(ROUTES.ACTIVE_JOB, {
-      job: { ...request, price: Number(price) || request.price },
+      job: { ...request, price: numPrice },
     });
   };
 
