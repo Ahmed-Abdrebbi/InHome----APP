@@ -63,6 +63,10 @@ const COPY = {
     loginFailed: 'بيانات الدخول غير صحيحة.',
   },
 };
+const { login } = useAuthStore()
+const { register } = useAuthStore()
+
+
 
 function ZelligeGridBackground() {
   return (
@@ -162,7 +166,11 @@ export default function LoginScreen({ navigation, route }) {
 
     try {
       if (typeof authStore.login === 'function') {
-        await authStore.login({ phone: formattedPhone, password });
+        const user = await authStore.login({ phone: formattedPhone, password });
+        navigation.reset({
+          index: 0,
+          routes: [{ name: user?.role === 'WORKER' ? 'WorkerStack' : 'ClientStack' }],
+        });
       } else if (typeof authStore.signIn === 'function') {
         await authStore.signIn({ phone: formattedPhone, password });
       }
