@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import Svg, { Circle, Defs, Path, Pattern, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { ROUTES } from '../../../app/navigation/routes';
+import clientApi from '../api/clientApi';
+import { useBookingStore } from '../store/useBookingStore';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
 
 const PALETTE = {
@@ -173,24 +175,38 @@ export default function ConfirmationScreen({ navigation, route }) {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (submitState === 'loading') return;
     setSubmitState('loading');
 
     const finalPrice =
       selectedTier === 'urgent' ? 100 : selectedTier === 'diagnostic' ? 20 : standardPrice;
 
-    setTimeout(() => {
+    try {
+      const draft = useBookingStore.getState().draft;
+      const booking = await clientApi.createBooking({
+        ...draft,
+        tier: selectedTier.toUpperCase(),
+        proposedPrice: finalPrice,
+      });
+      useBookingStore.getState().setActiveBooking(booking);
       setSubmitState('done');
-      setTimeout(() => {
-        navigation?.navigate?.(ROUTES.SEARCH_MATCHING || ROUTES.MAP_HOME, {
-          ...route?.params,
-          tier: selectedTier,
-          price: finalPrice,
-          lang: locale,
-        });
-      }, 650);
-    }, 900);
+      navigation?.navigate?.(ROUTES.SEARCHING_RADAR || ROUTES.MAP_HOME, {
+        ...route?.params,
+        bookingId: booking.id,
+        tier: selectedTier,
+        price: finalPrice,
+        lang: locale,
+      });
+    } catch {
+      setSubmitState('done');
+      navigation?.navigate?.(ROUTES.SEARCHING_RADAR || ROUTES.MAP_HOME, {
+        ...route?.params,
+        tier: selectedTier,
+        price: finalPrice,
+        lang: locale,
+      });
+    }
   };
 
   return (

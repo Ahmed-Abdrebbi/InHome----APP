@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { ROUTES } from '../../../app/navigation/routes';
+import clientApi from '../api/clientApi';
 
 const PALETTE = {
   background: '#09112f',
@@ -159,6 +160,10 @@ export default function HistoryScreen({ navigation, route }) {
 
   const [activeTab, setActiveTab] = useState('active'); // 'active' | 'completed' | 'canceled'
   const currentList = ORDERS[activeTab] || [];
+
+  useEffect(() => {
+    clientApi.getMyBookings().catch(() => {});
+  }, []);
 
   const handleSupport = () => {
     Alert.alert(t.supportTitle, t.supportMsg, [{ text: 'OK' }]);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -14,6 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
+import chatApi from '../api/chatApi';
+import { useAuthStore } from '../../auth/store/useAuthStore';
 
 const INITIAL_MESSAGES = [
   {
@@ -41,8 +43,38 @@ const QUICK_REPLIES = ['Je descends', 'Code porte: 1234', 'Merci !', 'Où êtes-
 export default function ChatScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const artisanName = route?.params?.providerName || 'Youssef Benali';
+  const bookingId = route?.params?.bookingId;
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
+
+  useEffect(() => {
+    if (!bookingId || String(bookingId).startsWith('bk_demo')) return;
+    let mounted = true;
+    const load = () => {
+      chatApi
+        .getMessages(bookingId)
+        .then((list) => {
+          if (mounted && Array.isArray(list) && list.length > 0) {
+            setMessages(
+              list.map((m) => ({
+                id: m.id,
+                mine: m.senderId === currentUserId,
+                text: m.text,
+                time: m.createdAt ? m.createdAt.slice(11, 16) : '',
+              }))
+            );
+          }
+        })
+        .catch(() => {});
+    };
+    load();
+    const interval = setInterval(load, 3000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, [bookingId, currentUserId]);
 
   const sendText = (text) => {
     const trimmed = text.trim();
@@ -52,6 +84,9 @@ export default function ChatScreen({ navigation, route }) {
       { id: `m_${Date.now()}`, mine: true, text: trimmed, time: 'Maintenant' },
     ]);
     setInput('');
+    if (bookingId && !String(bookingId).startsWith('bk_demo')) {
+      chatApi.sendMessage(bookingId, trimmed).catch(() => {});
+    }
   };
 
   return (

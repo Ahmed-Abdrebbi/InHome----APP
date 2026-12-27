@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Platform,
@@ -14,6 +14,8 @@ import {
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { ROUTES } from '../../../app/navigation/routes';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
+import clientApi from '../api/clientApi';
+import { useMapStore } from '../store/useMapStore';
 
 const PALETTE = {
   background: '#09112f',
@@ -240,6 +242,14 @@ export default function MapHomeScreen({ navigation, route }) {
   const [selectedServiceId, setSelectedServiceId] = useState('plumbing');
   const [searchQuery, setSearchQuery] = useState('');
   const recenterRotate = useRef(new Animated.Value(0)).current;
+  const setProviders = useMapStore((s) => s.setProviders);
+
+  useEffect(() => {
+    clientApi
+      .getNearbyProviders({ lat: 33.5731, lng: -7.5898, category: selectedServiceId })
+      .then((list) => setProviders(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, [selectedServiceId, setProviders]);
 
   const selectedService = useMemo(
     () => SERVICES.find((s) => s.id === selectedServiceId) || SERVICES[0],

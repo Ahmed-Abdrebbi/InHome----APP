@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
 import { ROUTES } from '../../../app/navigation/routes';
+import workerApi from '../api/workerApi';
 
 const STEPS = [
   { key: 'EN_ROUTE', label: 'En route vers le client', action: 'Je suis arrivé sur place' },
@@ -23,9 +24,13 @@ export default function ActiveJobScreen({ navigation, route }) {
   const [stepIdx, setStepIdx] = useState(0);
   const current = STEPS[stepIdx];
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (stepIdx < STEPS.length - 1) {
-      setStepIdx(stepIdx + 1);
+      const nextIdx = stepIdx + 1;
+      setStepIdx(nextIdx);
+      if (job?.id && !String(job.id).startsWith('bk_demo')) {
+        workerApi.updateJobStatus(job.id, STEPS[nextIdx].key).catch(() => {});
+      }
     } else {
       navigation?.navigate?.(ROUTES.RATING, { bookingId: job.id, providerName: job.clientName });
     }

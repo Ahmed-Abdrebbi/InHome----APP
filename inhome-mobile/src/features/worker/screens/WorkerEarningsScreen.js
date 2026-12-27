@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
+import workerApi from '../api/workerApi';
 
 const HISTORY = [
   { id: '1', title: 'Réparation fuite lavabo', date: "Aujourd'hui • 11:30", amount: '120 DH' },
@@ -11,6 +12,13 @@ const HISTORY = [
 
 export default function WorkerEarningsScreen({ navigation }) {
   const insets = useSafeAreaInsets();
+  const [earnings, setEarnings] = useState(null);
+  const [commissions, setCommissions] = useState(null);
+
+  useEffect(() => {
+    workerApi.getEarnings().then(setEarnings).catch(() => {});
+    workerApi.getCommissions().then(setCommissions).catch(() => {});
+  }, []);
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 16) + 8 }]}>
