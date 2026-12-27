@@ -37,6 +37,7 @@ router.get('/me', requireRole('WORKER'), workerController.getMe);
 router.patch('/me', workerController.updateMe);
 router.patch('/me/availability', requireRole('WORKER'), workerController.updateAvailability);
 router.get('/me/earnings', requireRole('WORKER'), workerController.getEarnings);
+router.get('/me/commissions', requireRole('WORKER'), workerController.getCommissions);
 router.get('/me/verification', workerController.getVerification);
 router.post(
   '/me/verification',

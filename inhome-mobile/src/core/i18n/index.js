@@ -1,37 +1,23 @@
-// File: src/core/i18n/index.js
-import fr from './fr';
-import ar from './ar';
+let currentLocale = 'fr';
 
-const dictionaries = {
-  fr,
-  ar,
-};
+export function setLanguage(lang) {
+  currentLocale = lang === 'ar' ? 'ar' : 'fr';
+}
 
-let currentLanguage = 'fr';
+export function getLanguage() {
+  return currentLocale;
+}
 
-export const setLanguage = (lang) => {
-  if (dictionaries[lang]) {
-    currentLanguage = lang;
-  }
-};
+export function useI18n() {
+  return {
+    locale: currentLocale,
+    setLocale: setLanguage,
+    t: (key, fallback) => fallback || key,
+  };
+}
 
-export const getLanguage = () => currentLanguage;
+export function t(key, fallback) {
+  return fallback || key;
+}
 
-/**
- * Traduit une clé donnée. Exemple: t('common.confirm')
- * Supporte le remplacement simple: t('booking.radar.offersCount', 3) -> "3 offres reçues"
- */
-export const t = (key, ...args) => {
-  const dict = dictionaries[currentLanguage] || dictionaries.fr;
-  let text = dict[key] || fr[key] || key;
-
-  if (args.length > 0) {
-    args.forEach((arg) => {
-      text = text.replace('%s', arg);
-    });
-  }
-
-  return text;
-};
-
-export default t;
+export default { setLanguage, getLanguage, useI18n, t };

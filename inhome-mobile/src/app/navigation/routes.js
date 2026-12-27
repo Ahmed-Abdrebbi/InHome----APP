@@ -1,64 +1,51 @@
 export const ROUTES = {
-  // Stacks
-  ONBOARDING_STACK: 'OnboardingStack',
-  AUTH_STACK: 'AuthStack',
-  CLIENT_STACK: 'ClientStack',
-  WORKER_STACK: 'WorkerStack',
-
   // Onboarding
   SPLASH: 'Splash',
   WELCOME: 'Welcome',
+  ONBOARDING_SLIDE: 'OnboardingSlide',
   LOCATION_PERMISSION: 'LocationPermission',
 
   // Auth
+  AUTH_WELCOME: 'AuthWelcome',
   LOGIN: 'Login',
   REGISTER: 'Register',
+  OTP_VERIFICATION: 'OtpVerification',
+  CLIENT_CREATED: 'ClientCreated',
+  FORGOT_PASSWORD: 'ForgotPassword',
 
-  // Client Flow
+  // Client
+  MENU_DRAWER: 'MenuDrawer',
   MAP_HOME: 'MapHome',
   ZOOMED_MAP: 'ZoomedMap',
-  ZOOME_MAP: 'ZoomeMap',
   SEARCH_SERVICE: 'SearchService',
-  SEARCH_SERVICES: 'SearchServices',
-  FAVORITES: 'Favorites',
   LOCATION_PICKER: 'LocationPicker',
-  MENU_DRAWER: 'MenuDrawer',
-  PROVIDER_DETAILS: 'ProviderDetails',
+  ADDRESS_SEARCH: 'AddressSearch',
   REQUEST_DETAILS: 'RequestDetails',
-  SEARCHING_ARTISAN: 'SearchingArtisan',
-  RENOVATION_QUOTE: 'RenovationQuote',
-  BID_PRICE_MODAL: 'BidPriceModal',
   PRICE_PROPOSAL: 'PriceProposal',
   CONFIRMATION: 'Confirmation',
+  RENOVATION_QUOTE: 'RenovationQuote',
   SEARCHING_RADAR: 'SearchingRadar',
   OFFERS_LIST: 'OffersList',
   JOB_TRACKING: 'JobTracking',
+  PAYMENT_CONFIRMATION: 'PaymentConfirmation',
   HISTORY: 'History',
-  AI_CHAT_ASSISTANT: 'AIChatAssistant',
+  PROFILE_ADDRESSES: 'ProfileAddresses',
 
-  // Worker Flow
+  // Worker
+  WORKER_ONBOARDING_STEP_1: 'WorkerOnboardingStep1',
+  WORKER_ONBOARDING_STEP_2: 'WorkerOnboardingStep2',
+  WORKER_ONBOARDING_STEP_3: 'WorkerOnboardingStep3',
+  WORKER_VERIFICATION_STATUS: 'WorkerVerificationStatus',
   WORKER_HOME: 'WorkerHome',
   WORKER_REQUEST_DETAIL: 'WorkerRequestDetail',
   SEND_OFFER: 'SendOffer',
   ACTIVE_JOB: 'ActiveJob',
   WORKER_EARNINGS: 'WorkerEarnings',
   WORKER_PROFILE: 'WorkerProfile',
-  WORKER_ONBOARDING: 'WorkerOnboarding',
-  WORKER_ONBOARDING_STEP_2: 'WorkerOnboardingStep2',
-  WORKER_ONBOARDING_STEP_3: 'WorkerOnboardingStep3',
-  WORKER_VERIFICATION_STATUS: 'WorkerVerificationStatus',
 
-  // Shared Screens
+  // Shared
   CHAT: 'Chat',
   RATING: 'Rating',
-  PROFILE: 'Profile',
-  NOTIFICATIONS: 'Notifications',
-  SAVED_ADDRESSES: 'SavedAddresses',
-  SETTINGS: 'Settings',
-  HELP: 'Help',
-
-  // Dev
-  DEV_MENU: 'DevMenu',
 };
 
 export default ROUTES;

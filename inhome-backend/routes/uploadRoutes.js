@@ -6,6 +6,7 @@ const multer = require('multer');
 const verifyToken = require('../middlewares/verifyToken');
 const uploadController = require('../controllers/uploadController');
 const AppError = require('../utils/AppError');
+const { uploadLimiter } = require('../middlewares/rateLimiter');
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
@@ -31,6 +32,6 @@ const upload = multer({
 
 const router = express.Router();
 
-router.post('/', verifyToken, upload.single('file'), uploadController.uploadFile);
+router.post('/', uploadLimiter, verifyToken, upload.single('file'), uploadController.uploadFile);
 
 module.exports = router;

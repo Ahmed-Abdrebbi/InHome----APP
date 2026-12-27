@@ -1,47 +1,30 @@
 import axios from 'axios';
-import ENV from '../config/env';
-import { STORAGE_KEYS } from '../config/constants';
-import secureStorage from '../storage/secureStorage';
-import { normalizeError } from './errors';
+import { useAuthStore } from '../../features/auth/store/useAuthStore';
 
-let onUnauthorizedCallback = null;
-
-export const setOnUnauthorized = (callback) => {
-  onUnauthorizedCallback = callback;
-};
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
 
 export const apiClient = axios.create({
-  baseURL: ENV.API_URL,
+  baseURL: API_URL,
   timeout: 15000,
-  headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
 
-// Request Interceptor: inject Bearer token
-apiClient.interceptors.request.use(
-  async (config) => {
-    const token = await secureStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(normalizeError(error))
-);
+apiClient.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().token;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
-// Response Interceptor: return payload data & normalize errors
 apiClient.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    const normalized = normalizeError(error);
-    if (normalized.status === 401) {
-      if (onUnauthorizedCallback) {
-        onUnauthorizedCallback();
-      }
-    }
-    return Promise.reject(normalized);
+    const message =
+      error?.response?.data?.error ||
+      error?.message ||
+      'Erreur serveur inattendue.';
+    return Promise.reject(new Error(message));
   }
 );
 

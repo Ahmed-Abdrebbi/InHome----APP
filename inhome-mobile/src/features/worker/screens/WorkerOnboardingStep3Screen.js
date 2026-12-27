@@ -1,75 +1,150 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  StatusBar,
-  Pressable,
-  ScrollView,
   Alert,
+  Image,
+  Platform,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
-import { tokens } from '../../../core/theme/tokens';
-import { useSettingsStore } from '../../account/store/useSettingsStore';
+import Svg, { Circle, Defs, G, Pattern, Rect } from 'react-native-svg';
 import { ROUTES } from '../../../app/navigation/routes';
 
-export const WorkerOnboardingStep3Screen = ({ navigation, route }) => {
-  const insets = useSafeAreaInsets();
-  const { setActiveMode } = useSettingsStore();
-  const draft = route?.params?.draft || {};
+const PALETTE = {
+  background: '#09112f',
+  onBackground: '#dde1ff',
+  surfaceContainer: '#161e3c',
+  surfaceContainerHigh: '#212847',
+  surfaceContainerHighest: '#2c3352',
+  onSurface: '#dde1ff',
+  onSurfaceVariant: '#d6c4ac',
+  onPrimary: '#432c00',
+  primaryContainer: '#ffb300',
+  tertiary: '#63f4e0',
+  onTertiary: '#003731',
+};
 
-  const [cinRectoAdded, setCinRectoAdded] = useState(Boolean(draft.cinRecto));
-  const [cinVersoAdded, setCinVersoAdded] = useState(
-    draft.cinVerso !== undefined ? Boolean(draft.cinVerso) : true
-  );
-  const [selfieAdded, setSelfieAdded] = useState(Boolean(draft.selfie));
+const DEFAULT_CIN_VERSO =
+  'https://lh3.googleusercontent.com/aida-public/AB6AXuDmarz2b3ccr6ZTO9KL7Qi8XRjMoHNCpQjp1oOw9ac8TeSDX8g6rsUhONwKJKVu6M-zMlijGR6n8t8mFbyTMEJ9gLt626Qq3vD5i_QBrXiaV1f-x_Ad0JucDzPpxE10luAQFk7F0txkrjtwrXIARwKRYhiaYyEmH0JcD3mkx8Us4WWla9V4JVhTS0ZhbQH1G7n5K0GgaISRYkxCg7nuEddTdFtEloxnr679s8obUCiC';
+
+const COPY = {
+  fr: {
+    step: 'Étape 3 sur 3',
+    title: "Vérification d'identité",
+    subtitle: 'Pour la sécurité des clients, chaque prestataire est vérifié.',
+    cinFrontTitle: 'CIN — recto',
+    cinFrontSub: 'Prendre une photo ou choisir un fichier',
+    cinBackTitle: 'CIN — verso',
+    addedBadge: 'Document ajouté',
+    replaceBtn: 'Remplacer',
+    selfieTitle: 'Photo de profil',
+    selfieSub: 'Prendre un selfie ou importer une photo',
+    securityNote:
+      'Vos documents sont chiffrés et utilisés uniquement pour la vérification.',
+    certifyLabel: 'Je certifie que les informations fournies sont exactes.',
+    submitCta: 'Envoyer ma demande',
+    laterCta: 'Je le ferai plus tard',
+    submittedTitle: 'Demande envoyée',
+    submittedMsg:
+      'Votre dossier prestataire InHome est en cours de vérification. Vous recevrez une notification sous 24h.',
+    pickerMissingMsg:
+      'Installez expo-image-picker pour ouvrir la caméra/galerie. Aperçu local simulé activé.',
+  },
+  ar: {
+    step: 'الخطوة 3 من 3',
+    title: 'التحقق من الهوية',
+    subtitle: 'لسلامة الزبناء، يتم التحقق من كل حرفي.',
+    cinFrontTitle: 'البطاقة الوطنية — الوجه',
+    cinFrontSub: 'التقط صورة أو اختر ملفاً',
+    cinBackTitle: 'البطاقة الوطنية — الظهر',
+    addedBadge: 'تمت إضافة الوثيقة',
+    replaceBtn: 'تغيير',
+    selfieTitle: 'صورة الملف الشخصي',
+    selfieSub: 'التقط سيلفي أو استورد صورة',
+    securityNote: 'وثائقك مشفرة وتُستخدم فقط لأغراض التحقق.',
+    certifyLabel: 'أقر بأن المعلومات المقدمة صحيحة.',
+    submitCta: 'إرسال الطلب',
+    laterCta: 'سأقوم بذلك لاحقاً',
+    submittedTitle: 'تم إرسال الطلب',
+    submittedMsg:
+      'ملفك كحرفي في InHome قيد المراجعة. ستصلك إشعارات خلال 24 ساعة.',
+    pickerMissingMsg:
+      'ثبّت expo-image-picker لفتح الكاميرا أو المعرض. تم تفعيل معاينة محلية.',
+  },
+};
+
+export default function WorkerOnboardingStep3Screen({ navigation, route }) {
+  const locale = route?.params?.lang === 'ar' ? 'ar' : 'fr';
+  const t = useMemo(() => COPY[locale] || COPY.fr, [locale]);
+
+  const [cinFrontUri, setCinFrontUri] = useState(null);
+  const [cinBackUri, setCinBackUri] = useState(DEFAULT_CIN_VERSO);
+  const [selfieUri, setSelfieUri] = useState(null);
   const [certified, setCertified] = useState(false);
 
-  const handleSelectDocument = (docType) => {
-    Alert.alert(
-      docType === 'recto'
-        ? 'CIN — recto'
-        : docType === 'verso'
-        ? 'CIN — verso'
-        : 'Photo de profil',
-      'Choisissez une source pour le document (caméra ou galerie).',
-      [
-        {
-          text: 'Simuler import / photo',
-          onPress: () => {
-            if (docType === 'recto') setCinRectoAdded(true);
-            if (docType === 'verso') setCinVersoAdded(true);
-            if (docType === 'selfie') setSelfieAdded(true);
-          },
-        },
-        { text: 'Annuler', style: 'cancel' },
-      ]
-    );
+  const handleBack = () => {
+    if (navigation?.canGoBack?.()) {
+      navigation.goBack();
+    } else {
+      navigation?.navigate?.(ROUTES.WORKER_ONBOARDING_STEP2 || ROUTES.MAP_HOME, {
+        ...route?.params,
+        lang: locale,
+      });
+    }
   };
 
-  const handleSubmit = async () => {
+  const handlePickDocument = async (target) => {
+    try {
+      // Optional dynamic import so the screen compiles even before expo-image-picker is installed
+      const ImagePicker = require('expo-image-picker');
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm?.granted) {
+        Alert.alert(t.step, t.pickerMissingMsg);
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+      });
+      if (!res?.canceled && res?.assets?.[0]?.uri) {
+        const uri = res.assets[0].uri;
+        if (target === 'front') setCinFrontUri(uri);
+        if (target === 'back') setCinBackUri(uri);
+        if (target === 'selfie') setSelfieUri(uri);
+      }
+    } catch {
+      const fallbackUri = DEFAULT_CIN_VERSO;
+      if (target === 'front') setCinFrontUri(fallbackUri);
+      if (target === 'back') setCinBackUri(fallbackUri);
+      if (target === 'selfie') setSelfieUri(fallbackUri);
+      Alert.alert(t.step, t.pickerMissingMsg);
+    }
+  };
+
+  const handleSubmit = () => {
     if (!certified) return;
-    navigation.navigate(ROUTES.WORKER_VERIFICATION_STATUS, {
-      draft: {
-        ...draft,
-        cinRecto: cinRectoAdded,
-        cinVerso: cinVersoAdded,
-        selfie: selfieAdded,
-        certified: true,
+    Alert.alert(t.submittedTitle, t.submittedMsg, [
+      {
+        text: 'OK',
+        onPress: () =>
+          navigation?.navigate?.(ROUTES.MAP_HOME, {
+            ...route?.params?.draft,
+            workerOnboardingCompleted: true,
+            lang: locale,
+          }),
       },
-    });
+    ]);
   };
 
-  const handleLater = async () => {
-    navigation.navigate(ROUTES.WORKER_VERIFICATION_STATUS, {
-      draft: {
-        ...draft,
-        cinRecto: cinRectoAdded,
-        cinVerso: cinVersoAdded,
-        selfie: selfieAdded,
-        deferred: true,
-      },
+  const handleLater = () => {
+    navigation?.navigate?.(ROUTES.MAP_HOME, {
+      ...route?.params?.draft,
+      workerOnboardingSkippedKyc: true,
+      lang: locale,
     });
   };
 
@@ -77,148 +152,116 @@ export const WorkerOnboardingStep3Screen = ({ navigation, route }) => {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.scrollContent,
-          {
-            paddingTop: Math.max(insets.top, 16) + 6,
-            paddingBottom: Math.max(insets.bottom, 24) + 12,
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View>
-          {/* Top Bar */}
+      {/* Subtle 8-point Moroccan Zellige Star Watermark */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <Pattern id="zelligeStep3" width="72" height="72" patternUnits="userSpaceOnUse">
+              <G fill="none" stroke="rgba(221, 225, 255, 0.05)" strokeWidth="1">
+                <Rect x="18" y="18" width="36" height="36" />
+                <Rect x="18" y="18" width="36" height="36" transform="rotate(45 36 36)" />
+                <Circle cx="36" cy="36" r="6" />
+              </G>
+            </Pattern>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#zelligeStep3)" />
+        </Svg>
+      </View>
+
+      <SafeAreaView style={styles.safe}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* Top App Bar */}
           <View style={styles.topBar}>
             <Pressable
-              onPress={() => navigation.goBack()}
+              accessibilityRole="button"
               accessibilityLabel="Retour"
-              style={({ pressed }) => [styles.backBtn, pressed && styles.pressedScale95]}
+              onPress={handleBack}
+              style={({ pressed }) => [styles.backBtn, pressed && styles.pressedScale]}
             >
-              <MaterialIcons name="arrow-back" size={20} color="#DDE1FF" />
+              <Text style={styles.backIcon}>←</Text>
             </Pressable>
-
-            <Text style={styles.stepLabel}>Étape 3 sur 3</Text>
+            <Text style={styles.stepLabel}>{t.step}</Text>
           </View>
 
           {/* 3-Segment Progress Bar */}
           <View style={styles.progressRow}>
-            <View style={[styles.progressSeg, { backgroundColor: '#FFB300' }]} />
-            <View style={[styles.progressSeg, { backgroundColor: '#FFB300' }]} />
-            <View style={[styles.progressSeg, { backgroundColor: '#FFB300' }]} />
+            <View style={[styles.progressSeg, styles.progressActive]} />
+            <View style={[styles.progressSeg, styles.progressActive]} />
+            <View style={[styles.progressSeg, styles.progressActive]} />
           </View>
 
-          {/* Headline & Subtitle */}
+          {/* Headline */}
           <View style={styles.headerBlock}>
-            <Text style={styles.headline}>Vérification d&apos;identité</Text>
-            <Text style={styles.subtitle}>
-              Pour la sécurité des clients, chaque prestataire est vérifié.
-            </Text>
+            <Text style={styles.title}>{t.title}</Text>
+            <Text style={styles.subtitle}>{t.subtitle}</Text>
           </View>
 
           {/* Upload Cards */}
-          <View style={styles.cardsColumn}>
+          <View style={styles.cardsStack}>
             {/* Card 1: CIN — recto */}
             <Pressable
-              onPress={() => handleSelectDocument('recto')}
+              onPress={() => handlePickDocument('front')}
               style={({ pressed }) => [
                 styles.uploadCard,
-                cinRectoAdded && styles.uploadCardVerified,
+                cinFrontUri && styles.uploadCardDone,
                 pressed && styles.cardPressed,
               ]}
             >
-              <View style={styles.iconSquare}>
-                <MaterialIcons
-                  name={cinRectoAdded ? 'check-circle' : 'photo-camera'}
-                  size={24}
-                  color={cinRectoAdded ? '#63F4E0' : '#FFB300'}
-                />
+              <View style={styles.cameraSquare}>
+                <Text style={styles.cameraGlyph}>📷</Text>
               </View>
               <View style={styles.cardTextCol}>
-                <Text style={styles.cardTitle}>CIN — recto</Text>
-                <Text
-                  style={[
-                    styles.cardSubtitle,
-                    cinRectoAdded && styles.verifiedSubtitle,
-                  ]}
-                >
-                  {cinRectoAdded
-                    ? 'Document ajouté'
-                    : 'Prendre une photo ou choisir un fichier'}
+                <Text style={styles.cardTitle}>{t.cinFrontTitle}</Text>
+                <Text style={[styles.cardSub, cinFrontUri && styles.addedText]}>
+                  {cinFrontUri ? `✓ ${t.addedBadge}` : t.cinFrontSub}
                 </Text>
               </View>
             </Pressable>
 
-            {/* Card 2: CIN — verso */}
-            <View
-              style={[
-                styles.uploadCard,
-                cinVersoAdded && styles.uploadCardVerified,
-                styles.versoRow,
-              ]}
-            >
-              <Pressable
-                onPress={() => handleSelectDocument('verso')}
-                style={styles.versoLeft}
-              >
-                <View style={styles.versoPreview}>
-                  <MaterialIcons name="badge" size={22} color="#FFB300" />
+            {/* Card 2: CIN — verso (Uploaded state by default) */}
+            <View style={[styles.uploadCard, cinBackUri && styles.uploadCardDone]}>
+              <View style={styles.backLeft}>
+                <View style={styles.thumbBox}>
+                  <Image source={{ uri: cinBackUri }} style={styles.thumbImg} />
                 </View>
                 <View style={styles.cardTextCol}>
-                  <Text style={styles.cardTitle}>CIN — verso</Text>
-                  {cinVersoAdded ? (
-                    <View style={styles.verifiedBadgeRow}>
-                      <View style={styles.verifiedDot}>
-                        <MaterialIcons name="check" size={12} color="#003731" />
-                      </View>
-                      <Text style={styles.verifiedText}>Document ajouté</Text>
+                  <Text style={styles.cardTitle}>{t.cinBackTitle}</Text>
+                  <View style={styles.addedRow}>
+                    <View style={styles.addedDot}>
+                      <Text style={styles.addedDotGlyph}>✓</Text>
                     </View>
-                  ) : (
-                    <Text style={styles.cardSubtitle}>
-                      Prendre une photo ou choisir un fichier
-                    </Text>
-                  )}
+                    <Text style={styles.addedText}>{t.addedBadge}</Text>
+                  </View>
                 </View>
-              </Pressable>
-
-              <Pressable
-                onPress={() => handleSelectDocument('verso')}
-                hitSlop={8}
-                style={styles.replaceBtn}
-              >
-                <Text style={styles.replaceText}>Remplacer</Text>
+              </View>
+              <Pressable onPress={() => handlePickDocument('back')} style={styles.replaceBtn}>
+                <Text style={styles.replaceText}>{t.replaceBtn}</Text>
               </Pressable>
             </View>
 
             {/* Card 3: Photo de profil */}
             <Pressable
-              onPress={() => handleSelectDocument('selfie')}
+              onPress={() => handlePickDocument('selfie')}
               style={({ pressed }) => [
                 styles.uploadCard,
-                selfieAdded && styles.uploadCardVerified,
+                selfieUri && styles.uploadCardDone,
                 pressed && styles.cardPressed,
               ]}
             >
               <View style={styles.selfieCircle}>
-                <MaterialIcons
-                  name={selfieAdded ? 'check-circle' : 'photo-camera'}
-                  size={24}
-                  color={selfieAdded ? '#63F4E0' : '#FFB300'}
-                />
+                {selfieUri ? (
+                  <Image source={{ uri: selfieUri }} style={styles.selfieImg} />
+                ) : (
+                  <Text style={styles.cameraGlyph}>📷</Text>
+                )}
               </View>
               <View style={styles.cardTextCol}>
-                <Text style={styles.cardTitle}>Photo de profil</Text>
-                <Text
-                  style={[
-                    styles.cardSubtitle,
-                    selfieAdded && styles.verifiedSubtitle,
-                  ]}
-                >
-                  {selfieAdded
-                    ? 'Photo ajoutée'
-                    : 'Prendre un selfie ou importer une photo'}
+                <Text style={styles.cardTitle}>{t.selfieTitle}</Text>
+                <Text style={[styles.cardSub, selfieUri && styles.addedText]}>
+                  {selfieUri ? `✓ ${t.addedBadge}` : t.selfieSub}
                 </Text>
               </View>
             </Pressable>
@@ -226,330 +269,194 @@ export const WorkerOnboardingStep3Screen = ({ navigation, route }) => {
 
           {/* Security Info Row */}
           <View style={styles.securityRow}>
-            <MaterialIcons name="lock" size={18} color="#D6C4AC" style={styles.lockIcon} />
-            <Text style={styles.securityText}>
-              Vos documents sont chiffrés et utilisés uniquement pour la vérification.
-            </Text>
+            <Text style={styles.lockGlyph}>🔒</Text>
+            <Text style={styles.securityText}>{t.securityNote}</Text>
           </View>
 
           {/* Certification Checkbox Row */}
           <Pressable
-            onPress={() => setCertified((prev) => !prev)}
-            style={styles.certRow}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: certified }}
+            onPress={() => setCertified((prev) => !prev)}
+            style={styles.checkboxRow}
           >
-            <View style={[styles.checkbox, certified && styles.checkboxChecked]}>
-              {certified ? (
-                <MaterialIcons name="check" size={14} color="#432C00" />
-              ) : null}
+            <View style={[styles.checkboxBox, certified && styles.checkboxChecked]}>
+              {certified ? <Text style={styles.checkboxGlyph}>✓</Text> : null}
             </View>
-            <Text style={styles.certText}>
-              Je certifie que les informations fournies sont exactes.
-            </Text>
+            <Text style={styles.checkboxLabel}>{t.certifyLabel}</Text>
           </Pressable>
-        </View>
 
-        {/* Bottom Actions */}
-        <View style={styles.bottomSection}>
-          <Pressable
-            onPress={handleSubmit}
-            disabled={!certified}
-            style={({ pressed }) => [
-              styles.submitBtn,
-              certified ? styles.submitBtnEnabled : styles.submitBtnDisabled,
-              certified && pressed && styles.submitBtnPressed,
-            ]}
-          >
-            <Text
-              style={[
-                styles.submitBtnText,
-                certified ? styles.submitBtnTextEnabled : styles.submitBtnTextDisabled,
+          {/* Bottom Actions */}
+          <View style={styles.footerBlock}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!certified}
+              onPress={handleSubmit}
+              style={({ pressed }) => [
+                styles.submitBtn,
+                certified ? styles.submitBtnEnabled : styles.submitBtnDisabled,
+                certified && pressed && styles.pressedScale,
               ]}
             >
-              Envoyer ma demande
-            </Text>
-          </Pressable>
+              <Text
+                style={[
+                  styles.submitText,
+                  certified ? styles.submitTextEnabled : styles.submitTextDisabled,
+                ]}
+              >
+                {t.submitCta}
+              </Text>
+            </Pressable>
 
-          <Pressable onPress={handleLater} style={styles.laterBtn} hitSlop={8}>
-            <Text style={styles.laterBtnText}>Je le ferai plus tard</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
+            <Pressable onPress={handleLater} style={styles.laterBtn}>
+              <Text style={styles.laterText}>{t.laterCta}</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  root: {
+  root: { flex: 1, backgroundColor: PALETTE.background },
+  safe: {
     flex: 1,
-    backgroundColor: '#09112F',
-  },
-  scroll: {
-    flex: 1,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 8 : 0,
   },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    justifyContent: 'space-between',
-    gap: 28,
+    paddingTop: 12,
+    paddingBottom: 28,
+    gap: 18,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   backBtn: {
     width: 40,
     height: 40,
-    borderRadius: 9999,
-    backgroundColor: '#161E3C',
+    borderRadius: 999,
+    backgroundColor: PALETTE.surfaceContainer,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressedScale95: {
-    transform: [{ scale: 0.95 }],
-  },
-  stepLabel: {
-    fontFamily: tokens.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: '#D6C4AC',
-  },
-  progressRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 24,
-  },
+  backIcon: { color: PALETTE.onSurface, fontSize: 19, fontWeight: '600' },
+  stepLabel: { color: PALETTE.onSurfaceVariant, fontSize: 13, fontWeight: '500' },
+  progressRow: { flexDirection: 'row', gap: 8 },
   progressSeg: {
     flex: 1,
     height: 6,
-    borderRadius: 9999,
+    borderRadius: 999,
+    backgroundColor: PALETTE.surfaceContainerHighest,
   },
-  headerBlock: {
-    marginBottom: 24,
-    gap: 4,
-  },
-  headline: {
-    fontFamily: tokens.fonts.bold,
-    fontSize: 26,
-    lineHeight: 34,
-    letterSpacing: -0.5,
-    fontWeight: '700',
-    color: '#DDE1FF',
-  },
-  subtitle: {
-    fontFamily: tokens.fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '400',
-    color: '#D6C4AC',
-  },
-  cardsColumn: {
-    gap: 16,
-  },
+  progressActive: { backgroundColor: PALETTE.primaryContainer },
+  headerBlock: { gap: 4 },
+  title: { color: PALETTE.onSurface, fontSize: 26, fontWeight: '700', letterSpacing: -0.4 },
+  subtitle: { color: PALETTE.onSurfaceVariant, fontSize: 14, lineHeight: 20 },
+  cardsStack: { gap: 12 },
   uploadCard: {
-    backgroundColor: '#161E3C',
+    backgroundColor: PALETTE.surfaceContainer,
+    borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#2C3352',
-    borderRadius: 12,
-    padding: 16,
+    borderColor: PALETTE.surfaceContainerHighest,
+    padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 14,
   },
-  uploadCardVerified: {
+  uploadCardDone: {
     borderColor: 'rgba(99, 244, 224, 0.5)',
   },
-  cardPressed: {
-    backgroundColor: '#212847',
-  },
-  iconSquare: {
+  cameraSquare: {
     width: 48,
     height: 48,
-    borderRadius: 8,
-    backgroundColor: '#212847',
+    borderRadius: 10,
+    backgroundColor: PALETTE.surfaceContainerHigh,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardTextCol: {
-    flex: 1,
-    gap: 4,
-  },
-  cardTitle: {
-    fontFamily: tokens.fonts.semiBold,
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '600',
-    color: '#DDE1FF',
-  },
-  cardSubtitle: {
-    fontFamily: tokens.fonts.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#D6C4AC',
-  },
-  verifiedSubtitle: {
-    color: '#63F4E0',
-    fontWeight: '500',
-  },
-  versoRow: {
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  versoLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    flex: 1,
-  },
-  versoPreview: {
+  cameraGlyph: { fontSize: 22 },
+  backLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
+  thumbBox: {
     width: 56,
     height: 40,
     borderRadius: 8,
-    backgroundColor: '#212847',
+    overflow: 'hidden',
+    backgroundColor: PALETTE.surfaceContainerHigh,
     borderWidth: 1,
-    borderColor: '#2C3352',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: PALETTE.surfaceContainerHighest,
   },
-  verifiedBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  verifiedDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 9999,
-    backgroundColor: '#63F4E0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  verifiedText: {
-    fontFamily: tokens.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: '#63F4E0',
-  },
-  replaceBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  replaceText: {
-    fontFamily: tokens.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: '#FFB300',
-  },
+  thumbImg: { width: '100%', height: '100%' },
   selfieCircle: {
     width: 56,
     height: 56,
-    borderRadius: 9999,
-    backgroundColor: '#212847',
+    borderRadius: 999,
+    overflow: 'hidden',
+    backgroundColor: PALETTE.surfaceContainerHigh,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: 'rgba(255, 179, 0, 0.6)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  securityRow: {
+  selfieImg: { width: '100%', height: '100%' },
+  cardTextCol: { flex: 1, minWidth: 0, gap: 3 },
+  cardTitle: { color: PALETTE.onSurface, fontSize: 16, fontWeight: '600' },
+  cardSub: { color: PALETTE.onSurfaceVariant, fontSize: 12 },
+  addedRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  addedDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 999,
+    backgroundColor: PALETTE.tertiary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addedDotGlyph: { color: PALETTE.onTertiary, fontSize: 10, fontWeight: '900' },
+  addedText: { color: PALETTE.tertiary, fontSize: 13, fontWeight: '500' },
+  replaceBtn: { paddingHorizontal: 8, paddingVertical: 4 },
+  replaceText: { color: PALETTE.primaryContainer, fontSize: 13, fontWeight: '600' },
+  securityRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4 },
+  lockGlyph: { fontSize: 15, marginTop: 1 },
+  securityText: { color: PALETTE.onSurfaceVariant, fontSize: 12, lineHeight: 18, flex: 1 },
+  checkboxRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 8,
+    gap: 12,
     paddingHorizontal: 4,
-    marginTop: 20,
   },
-  lockIcon: {
+  checkboxBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: PALETTE.surfaceContainerHighest,
+    backgroundColor: PALETTE.background,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 1,
   },
-  securityText: {
-    flex: 1,
-    fontFamily: tokens.fonts.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#D6C4AC',
-  },
-  certRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
-    paddingHorizontal: 4,
-    marginTop: 18,
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#2C3352',
-    backgroundColor: '#09112F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
   checkboxChecked: {
-    backgroundColor: '#FFB300',
-    borderColor: '#FFB300',
+    backgroundColor: PALETTE.primaryContainer,
+    borderColor: PALETTE.primaryContainer,
   },
-  certText: {
-    flex: 1,
-    fontFamily: tokens.fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#DDE1FF',
-  },
-  bottomSection: {
-    paddingTop: 12,
-    gap: 8,
-  },
+  checkboxGlyph: { color: PALETTE.onPrimary, fontSize: 13, fontWeight: '900' },
+  checkboxLabel: { color: PALETTE.onSurface, fontSize: 14, lineHeight: 20, flex: 1 },
+  footerBlock: { marginTop: 'auto', paddingTop: 14, gap: 10 },
   submitBtn: {
-    width: '100%',
     height: 56,
-    borderRadius: 9999,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  submitBtnDisabled: {
-    backgroundColor: '#212847',
-  },
-  submitBtnEnabled: {
-    backgroundColor: '#FFB300',
-  },
-  submitBtnPressed: {
-    transform: [{ scale: 0.98 }],
-    opacity: 0.95,
-  },
-  submitBtnText: {
-    fontFamily: tokens.fonts.semiBold,
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
-  },
-  submitBtnTextDisabled: {
-    color: 'rgba(214, 196, 172, 0.5)',
-  },
-  submitBtnTextEnabled: {
-    color: '#432C00',
-  },
-  laterBtn: {
-    width: '100%',
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  laterBtnText: {
-    fontFamily: tokens.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: '#D6C4AC',
-  },
+  submitBtnDisabled: { backgroundColor: PALETTE.surfaceContainerHigh },
+  submitBtnEnabled: { backgroundColor: PALETTE.primaryContainer, elevation: 6 },
+  submitText: { fontSize: 15, fontWeight: '700' },
+  submitTextDisabled: { color: 'rgba(214, 196, 172, 0.5)' },
+  submitTextEnabled: { color: PALETTE.onPrimary },
+  laterBtn: { paddingVertical: 8, alignItems: 'center' },
+  laterText: { color: PALETTE.onSurfaceVariant, fontSize: 13, fontWeight: '500' },
+  cardPressed: { transform: [{ scale: 0.99 }], backgroundColor: PALETTE.surfaceContainerHigh },
+  pressedScale: { transform: [{ scale: 0.97 }] },
 });
-
-export default WorkerOnboardingStep3Screen;

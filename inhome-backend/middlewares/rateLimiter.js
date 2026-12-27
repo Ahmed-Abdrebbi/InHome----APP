@@ -1,13 +1,18 @@
 const rateLimit = require('express-rate-limit');
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 60,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Trop de tentatives de connexion. Réessayez dans quelques minutes.',
-  },
-});
+const createLimiter = (max) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Trop de requêtes, réessayez plus tard.' },
+  });
 
-module.exports = { authLimiter };
+const authLimiter = createLimiter(20);
+const bookingLimiter = createLimiter(30);
+const offerLimiter = createLimiter(60);
+const uploadLimiter = createLimiter(20);
+const aiLimiter = createLimiter(30, "Trop de requêtes IA. Réessayez plus tard.")
+
+module.exports = { authLimiter, bookingLimiter, offerLimiter, uploadLimiter, aiLimiter };

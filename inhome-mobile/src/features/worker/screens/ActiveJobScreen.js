@@ -1,151 +1,105 @@
-// File: src/features/worker/screens/ActiveJobScreen.js
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { Phone, MessageSquare, CheckCircle, Navigation as NavIcon } from 'lucide-react-native';
-import { useTheme } from '../../../core/theme';
+import React, { useState } from 'react';
+import { Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialIcons } from '@expo/vector-icons';
+import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
 import { ROUTES } from '../../../app/navigation/routes';
-import { BOOKING_STATUSES, BOOKING_STATUS_LABELS } from '../../../core/config/statuses';
-import { useJobStore } from '../../tracking/store/useJobStore';
-import ScreenContainer from '../../../shared/components/ui/ScreenContainer';
-import ScreenHeader from '../../../shared/components/ui/ScreenHeader';
-import CustomMapView from '../../../shared/components/map/CustomMapView';
-import PrimaryButton from '../../../shared/components/ui/PrimaryButton';
+import workerApi from '../api/workerApi';
 
-export const ActiveJobScreen = () => {
-  const navigation = useNavigation();
-  const route = useRoute();
-  const { theme, tokens } = useTheme();
-  const { activeJob, status, loadJob, advanceStatus } = useJobStore();
+const STEPS = [
+  { key: 'EN_ROUTE', label: 'En route vers le client', action: 'Je suis arrivé sur place' },
+  { key: 'ARRIVED', label: 'Arrivé sur place', action: "Commencer l'intervention" },
+  { key: 'IN_PROGRESS', label: 'Intervention en cours', action: 'Terminer & encaisser' },
+  { key: 'COMPLETED', label: 'Terminée', action: 'Évaluer le client' },
+];
 
-  const jobId = route.params?.jobId || activeJob?.id;
-
-  useEffect(() => {
-    if (jobId) {
-      loadJob(jobId);
-    }
-  }, [jobId, loadJob]);
-
-  const handleNextStep = async () => {
-    if (status === BOOKING_STATUSES.MATCHED || status === BOOKING_STATUSES.PENDING) {
-      await advanceStatus(BOOKING_STATUSES.EN_ROUTE);
-    } else if (status === BOOKING_STATUSES.EN_ROUTE) {
-      await advanceStatus(BOOKING_STATUSES.ARRIVED);
-    } else if (status === BOOKING_STATUSES.ARRIVED) {
-      await advanceStatus(BOOKING_STATUSES.IN_PROGRESS);
-    } else if (status === BOOKING_STATUSES.IN_PROGRESS) {
-      await advanceStatus(BOOKING_STATUSES.COMPLETED);
-      navigation.navigate(ROUTES.RATING, {
-        bookingId: jobId,
-        providerName: 'Client',
-      });
-    }
+export default function ActiveJobScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
+  const job = route?.params?.job || {
+    id: 'bk_demo_1',
+    clientName: 'Ahmed A.',
+    address: 'Quartier Racine, Casablanca',
+    price: 80,
   };
+  const [stepIdx, setStepIdx] = useState(0);
+  const current = STEPS[stepIdx];
 
-  const getButtonTitle = () => {
-    if (status === BOOKING_STATUSES.MATCHED || status === BOOKING_STATUSES.PENDING) {
-      return 'Démarrer l’itinéraire (Je suis en route)';
+  const handleNext = async () => {
+    if (stepIdx < STEPS.length - 1) {
+      const nextIdx = stepIdx + 1;
+      setStepIdx(nextIdx);
+      if (job?.id && !String(job.id).startsWith('bk_demo')) {
+        workerApi.updateJobStatus(job.id, STEPS[nextIdx].key).catch(() => {});
+      }
+    } else {
+      navigation?.navigate?.(ROUTES.RATING, { bookingId: job.id, providerName: job.clientName });
     }
-    if (status === BOOKING_STATUSES.EN_ROUTE) {
-      return 'Je suis arrivé sur place';
-    }
-    if (status === BOOKING_STATUSES.ARRIVED) {
-      return 'Commencer l’intervention';
-    }
-    if (status === BOOKING_STATUSES.IN_PROGRESS) {
-      return 'Terminer le travail & encaisser';
-    }
-    return 'Prestation terminée';
   };
 
   return (
-    <ScreenContainer>
-      <ScreenHeader
-        title="Mission en cours"
-        subtitle={BOOKING_STATUS_LABELS[status] || status}
-      />
-      <View style={styles.mapContainer}>
-        <CustomMapView style={StyleSheet.absoluteFillObject} />
-      </View>
+    <View style={styles.root}>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <View
-        style={[
-          styles.bottomCard,
-          {
-            backgroundColor: theme.surface,
-            borderTopColor: theme.border,
-            padding: tokens.Spacing.lg,
-          },
-        ]}
-      >
-        <View style={styles.clientInfo}>
-          <Text style={[styles.clientTitle, { color: theme.textSecondary }]}>Adresse d'intervention :</Text>
-          <Text style={[styles.addressText, { color: theme.textPrimary }]}>
-            {activeJob?.address || 'Maârif, Casablanca'}
-          </Text>
-        </View>
-
-        <View style={styles.actionsRow}>
-          <TouchableOpacity
-            onPress={() => Linking.openURL('tel:+212612345678')}
-            style={[styles.btn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-          >
-            <Phone size={18} color={theme.textPrimary} />
-            <Text style={{ color: theme.textPrimary, fontWeight: '600' }}>Appeler le client</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => navigation.navigate(ROUTES.CHAT, { bookingId: jobId })}
-            style={[styles.btn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-          >
-            <MessageSquare size={18} color={theme.textPrimary} />
-            <Text style={{ color: theme.textPrimary, fontWeight: '600' }}>Chat</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ marginTop: tokens.Spacing.md }}>
-          <PrimaryButton title={getButtonTitle()} onPress={handleNextStep} />
+      <View style={[styles.topPillWrap, { paddingTop: Math.max(insets.top, 16) + 8 }]}>
+        <View style={styles.topPill}>
+          <View style={styles.liveDot} />
+          <Text style={styles.topPillText}>{current.label}</Text>
         </View>
       </View>
-      {/* TODO(INH-worker): Bouton pour ouvrir l'itinéraire dans Google Maps / Waze directement */}
-    </ScreenContainer>
+
+      <View style={styles.mapArea}>
+        <MaterialIcons name="navigation" size={40} color="#63F4E0" />
+        <Text style={styles.mapText}>{job.address}</Text>
+      </View>
+
+      <MajorelleBottomSheet index={0} snapPoints={['46%', '70%']} contentContainerStyle={styles.sheet}>
+        <View style={styles.clientRow}>
+          <View style={styles.avatar}>
+            <MaterialIcons name="person" size={24} color="#FFD79B" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.clientName}>{job.clientName}</Text>
+            <Text style={styles.clientAddr}>{job.address}</Text>
+          </View>
+          <Pressable onPress={() => navigation?.navigate?.(ROUTES.CHAT, { bookingId: job.id })} style={styles.iconBtn}>
+            <MaterialIcons name="chat-bubble-outline" size={20} color="#DDE1FF" />
+          </Pressable>
+          <Pressable onPress={() => Linking.openURL('tel:+212612345678')} style={[styles.iconBtn, styles.callBtn]}>
+            <MaterialIcons name="phone" size={20} color="#281900" />
+          </Pressable>
+        </View>
+
+        <View style={styles.priceCard}>
+          <Text style={styles.priceLabel}>Tarif convenu (Espèces)</Text>
+          <Text style={styles.priceValue}>{job.price} DH</Text>
+        </View>
+
+        <Pressable onPress={handleNext} style={styles.cta}>
+          <Text style={styles.ctaText}>{current.action}</Text>
+        </Pressable>
+      </MajorelleBottomSheet>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  mapContainer: {
-    flex: 1,
-  },
-  bottomCard: {
-    borderTopWidth: 1,
-  },
-  clientInfo: {
-    marginBottom: 12,
-  },
-  clientTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  addressText: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 8,
-  },
-  btn: {
-    flex: 1,
-    height: 44,
-    borderWidth: 1,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
+  root: { flex: 1, backgroundColor: '#09112F' },
+  topPillWrap: { alignItems: 'center', paddingHorizontal: 16 },
+  topPill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#121A38', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#63F4E0' },
+  topPillText: { color: '#DDE1FF', fontSize: 13, fontWeight: '600' },
+  mapArea: { flex: 0.54, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  mapText: { color: '#D6C4AC', fontSize: 14 },
+  sheet: { gap: 16 },
+  clientRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#212847', alignItems: 'center', justifyContent: 'center' },
+  clientName: { color: '#DDE1FF', fontSize: 16, fontWeight: '700' },
+  clientAddr: { color: '#9E8E78', fontSize: 12 },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#212847', alignItems: 'center', justifyContent: 'center' },
+  callBtn: { backgroundColor: '#FFB300' },
+  priceCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#161E3C', borderRadius: 16, padding: 16 },
+  priceLabel: { color: '#D6C4AC', fontSize: 13 },
+  priceValue: { color: '#FFD79B', fontSize: 20, fontWeight: '700' },
+  cta: { height: 54, borderRadius: 999, backgroundColor: '#FFB300', alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: '#281900', fontSize: 16, fontWeight: '700' },
 });
-
-export default ActiveJobScreen;

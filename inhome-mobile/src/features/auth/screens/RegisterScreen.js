@@ -1,364 +1,476 @@
-// File: src/features/auth/screens/RegisterScreen.js
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  StatusBar,
-  Pressable,
   ActivityIndicator,
   KeyboardAvoidingView,
-  ScrollView,
   Platform,
-  Alert,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useWindowDimensions } from "react-native";
-import Svg, { Defs, Pattern, Rect, Circle, G } from "react-native-svg";
-import { MaterialIcons, Feather } from "@expo/vector-icons";
-import { tokens } from "../../../core/theme/tokens";
-import { useAuthStore } from "../store/useAuthStore";
-import { useSettingsStore } from "../../account/store/useSettingsStore";
-import { ROUTES } from "../../../app/navigation/routes";
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import Svg, { Circle, Defs, G, Pattern, Rect } from 'react-native-svg';
+import { ROUTES } from '../../../app/navigation/routes';
+import { useI18n } from '../../../core/i18n';
+import { useAuthStore } from '../store';
 
+const PALETTE = {
+  background: '#09112f',
+  surfaceContainer: '#161e3c',
+  surfaceContainerHigh: '#212847',
+  surfaceVariant: '#2c3352',
+  onSurface: '#dde1ff',
+  onSurfaceVariant: '#d6c4ac',
+  secondary: '#bdc2ff',
+  primary: '#ffd79b',
+  primaryContainer: '#ffb300',
+  tertiary: '#63f4e0',
+  error: '#ffb4ab',
+};
 
-function normalizeMoroccanPhone(raw) {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("212") && digits.length === 12) {
-    return "0" + digits.slice(3);
-  }
-  if (digits.length === 9 && (digits.startsWith("6") || digits.startsWith("7") || digits.startsWith("5"))) {
-    return "0" + digits;
-  }
-  return digits;
+const COPY = {
+  fr: {
+    title: 'Créer un compte',
+    subtitleClient: 'Trouvez un prestataire en quelques minutes.',
+    subtitleWorker: 'Recevez des demandes près de chez vous et fixez votre prix.',
+    fullNameLabel: 'Nom complet',
+    fullNamePlaceholder: 'Ahmed Alaoui',
+    phoneLabel: 'Téléphone',
+    phonePlaceholder: '6 12 34 56 78',
+    passwordLabel: 'Mot de passe',
+    passwordPlaceholder: 'Mot de passe',
+    passwordHint: '8 caractères minimum',
+    termsPrefix: "J'accepte les ",
+    termsLink: "Conditions d'utilisation",
+    termsMiddle: ' et la ',
+    privacyLink: 'Politique de confidentialité',
+    submit: 'Créer mon compte',
+    becomeWorker: 'Vous êtes un professionnel ? Devenir prestataire',
+    switchToClient: 'Vous cherchez un service ? Compte client',
+    hasAccount: 'Déjà un compte ?',
+    login: 'Se connecter',
+    nameRequired: 'Veuillez saisir votre nom complet.',
+    phoneRequired: 'Veuillez saisir votre numéro de téléphone.',
+    passwordTooShort: 'Le mot de passe doit contenir au moins 8 caractères.',
+    termsRequired: "Veuillez accepter les conditions d'utilisation.",
+    registerFailed: 'Impossible de créer le compte. Réessayez.',
+  },
+  ar: {
+    title: 'إنشاء حساب',
+    subtitleClient: 'اعثر على حرفي في بضع دقائق.',
+    subtitleWorker: 'استقبل الطلبات القريبة منك وحدد سعرك.',
+    fullNameLabel: 'الاسم الكامل',
+    fullNamePlaceholder: 'أحمد العلوي',
+    phoneLabel: 'رقم الهاتف',
+    phonePlaceholder: '6 12 34 56 78',
+    passwordLabel: 'كلمة المرور',
+    passwordPlaceholder: 'كلمة المرور',
+    passwordHint: '8 أحرف على الأقل',
+    termsPrefix: 'أوافق على ',
+    termsLink: 'شروط الاستخدام',
+    termsMiddle: ' و',
+    privacyLink: 'سياسة الخصوصية',
+    submit: 'إنشاء حسابي',
+    becomeWorker: 'هل أنت محترف؟ كن مقدم خدمة',
+    switchToClient: 'تبحث عن خدمة؟ حساب عميل',
+    hasAccount: 'لديك حساب بالفعل؟',
+    login: 'تسجيل الدخول',
+    nameRequired: 'يرجى إدخال الاسم الكامل.',
+    phoneRequired: 'يرجى إدخال رقم الهاتف.',
+    passwordTooShort: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
+    termsRequired: 'يرجى الموافقة على شروط الاستخدام.',
+    registerFailed: 'تعذر إنشاء الحساب. حاول مرة أخرى.',
+  },
+};
+
+function ZelligeStarBackground() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <Pattern
+            id="zellige-star-register"
+            width="64"
+            height="64"
+            patternUnits="userSpaceOnUse"
+          >
+            <G fill="none" stroke={PALETTE.onSurface} strokeWidth="1" opacity="0.05">
+              <Rect x="16" y="16" width="32" height="32" />
+              <Rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)" />
+              <Circle cx="32" cy="32" r="6" />
+            </G>
+          </Pattern>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#zellige-star-register)" />
+      </Svg>
+    </View>
+  );
+}
+
+function getPasswordStrength(password) {
+  if (!password) return 0;
+  if (password.length < 8) return 1;
+  if (!/[A-Z]/.test(password)) return 2;
+  return 3;
 }
 
 export default function RegisterScreen({ navigation, route }) {
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const { register, status, error } = useAuthStore();
-  const { activeMode, setActiveMode } = useSettingsStore();
+  const i18n = useI18n?.() || {};
+  const authStore = useAuthStore?.() || {};
 
-  const initialRole =
-    route?.params?.role === "worker" || activeMode === "worker" ? "worker" : "client";
+  const locale =
+    route?.params?.lang === 'ar' || route?.params?.lang === 'fr'
+      ? route.params.lang
+      : i18n.locale === 'ar'
+        ? 'ar'
+        : 'fr';
+  const t = useMemo(() => COPY[locale] || COPY.fr, [locale]);
 
+  const initialRole = route?.params?.role === 'WORKER' ? 'WORKER' : 'CLIENT';
   const [role, setRole] = useState(initialRole);
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
+
+  const phoneInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
+
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
-  const [localError, setLocalError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const isLoading = status === "loading";
+  const strengthLevel = getPasswordStrength(password);
 
-  useEffect(() => {
-    if (route?.params?.role === "worker" || route?.params?.role === "client") {
-      setRole(route.params.role);
+  const segmentColor = (index) => {
+    if (index === 0) {
+      if (strengthLevel === 1 || strengthLevel === 0) return PALETTE.error;
+      if (strengthLevel === 2) return PALETTE.primaryContainer;
+      return PALETTE.tertiary;
     }
-  }, [route?.params?.role]);
-
-  const getStrengthLevel = (val) => {
-    if (!val || val.length < 8) return 1;
-    if (!/[A-Z]/.test(val)) return 2;
-    return 3;
+    if (index === 1) {
+      if (strengthLevel === 2) return PALETTE.primaryContainer;
+      if (strengthLevel === 3) return PALETTE.tertiary;
+      return PALETTE.surfaceContainerHigh;
+    }
+    if (index === 2) {
+      return strengthLevel === 3 ? PALETTE.tertiary : PALETTE.surfaceContainerHigh;
+    }
+    return PALETTE.surfaceContainerHigh;
   };
 
-  const strengthLevel = getStrengthLevel(password);
-
-  const seg1Color = strengthLevel >= 3 ? "#3FD7C4" : strengthLevel >= 2 ? "#FFB300" : "#FFB4AB";
-  const seg2Color = strengthLevel >= 3 ? "#3FD7C4" : strengthLevel >= 2 ? "#FFB300" : "#212847";
-  const seg3Color = strengthLevel >= 3 ? "#3FD7C4" : "#212847";
-
-  const handleToggleProRole = async () => {
-    const nextRole = role === "worker" ? "client" : "worker";
-    setRole(nextRole);
-    await setActiveMode(nextRole);
+  const normalizePhone = (raw) => {
+    const digits = raw.replace(/\D/g, '');
+    const stripped = digits.startsWith('0') ? digits.slice(1) : digits;
+    return `+212${stripped}`;
   };
 
-  const handleRegister = async () => {
-    setLocalError(null);
+  const handleBack = () => {
+    if (navigation?.canGoBack?.()) {
+      navigation.goBack();
+    } else {
+      navigation?.navigate?.(ROUTES?.AUTH_WELCOME || 'AuthWelcome');
+    }
+  };
+
+  const handleLogin = () => {
+    navigation?.navigate?.(ROUTES?.LOGIN || 'Login', { role, lang: locale });
+  };
+
+  const handleSubmit = async () => {
+    setErrorMessage('');
     const trimmedName = fullName.trim();
-    const normalizedPhone = normalizeMoroccanPhone(phone);
+    const digits = phone.replace(/\D/g, '');
 
-    if (!trimmedName || trimmedName.length < 2) {
-      setLocalError("Veuillez saisir votre nom complet.");
+    if (!trimmedName) {
+      setErrorMessage(t.nameRequired);
       return;
     }
-    if (!normalizedPhone || normalizedPhone.length < 10) {
-      setLocalError("Veuillez saisir un numéro de téléphone valide.");
+    if (!digits) {
+      setErrorMessage(t.phoneRequired);
       return;
     }
-    if (!password || password.length < 8) {
-      setLocalError("Le mot de passe doit contenir au moins 8 caractères.");
+    if (password.length < 8) {
+      setErrorMessage(t.passwordTooShort);
       return;
     }
     if (!acceptedTerms) {
-      setLocalError("Veuillez accepter les Conditions d'utilisation et la Politique de confidentialité.");
+      setErrorMessage(t.termsRequired);
       return;
     }
 
+    const payload = {
+      full_name: trimmedName,
+      phone: normalizePhone(phone),
+      password,
+      role,
+    };
+
+    setSubmitting(true);
     try {
-      await setActiveMode(role);
-      await register({
-        name: trimmedName,
-        phone: normalizedPhone,
-        password,
-        role,
-      });
-    } catch (e) {
-      setLocalError(e?.message || "Impossible de créer le compte. Réessayez.");
+      if (typeof authStore.register === 'function') {
+        await authStore.register(payload);
+      } else if (typeof authStore.signUp === 'function') {
+        await authStore.signUp(payload);
+      }
+    } catch (err) {
+      setErrorMessage(err?.message || t.registerFailed);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleLegalInfo = (title) => {
-    Alert.alert(title, "Consultez nos conditions légales sur InHome.ma.");
-  };
-
-  const displayError = localError || error;
-
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="light-content" backgroundColor={PALETTE.background} />
+      <ZelligeStarBackground />
 
-      <View pointerEvents="none" style={styles.zelligeLayer}>
-        <Svg width={screenWidth} height={screenHeight}>
-          <Defs>
-            <Pattern id="zellige-star" width="64" height="64" patternUnits="userSpaceOnUse">
-              <G fill="none" stroke="#DDE1FF" strokeWidth="1">
-                <Rect x="16" y="16" width="32" height="32" />
-                <Rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)" />
-                <Circle cx="32" cy="32" r="6" />
-              </G>
-            </Pattern>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#zellige-star)" />
-        </Svg>
-      </View>
-
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoider}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={[
-            styles.scrollContainer,
-            {
-              paddingTop: Math.max(insets.top, 16) + 8,
-              paddingBottom: Math.max(insets.bottom, 20) + 12,
-            },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      <SafeAreaView style={styles.safeArea}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.flex}
         >
-          <View>
-            <View style={styles.backRow}>
-              <Pressable
-                onPress={() => navigation.goBack()}
-                accessibilityLabel="Retour"
-                style={({ pressed }) => [styles.backBtn, pressed && styles.backBtnPressed]}
-              >
-                <Feather name="arrow-left" size={20} color="#DDE1FF" />
-              </Pressable>
-            </View>
-
-            <View style={styles.titleBlock}>
-              <Text style={styles.headline}>Créer un compte</Text>
-              <Text style={styles.subtitle}>
-                {role === "worker"
-                  ? "Rejoignez les prestataires près de chez vous."
-                  : "Trouvez un prestataire en quelques minutes."}
-              </Text>
-            </View>
-
-            {displayError ? (
-              <View style={styles.errorBox}>
-                <MaterialIcons name="error-outline" size={18} color="#FFB4AB" />
-                <Text style={styles.errorText}>{displayError}</Text>
-              </View>
-            ) : null}
-
-            <View style={styles.form}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Nom complet</Text>
-                <View
-                  style={[
-                    styles.inputBox,
-                    focusedField === "name" && styles.inputBoxFocused,
-                  ]}
-                >
-                  <Feather name="user" size={20} color="#BDC2FF" style={styles.iconLeft} />
-                  <TextInput
-                    style={styles.textInput}
-                    value={fullName}
-                    onChangeText={setFullName}
-                    onFocus={() => setFocusedField("name")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="Ahmed Alaoui"
-                    placeholderTextColor="rgba(189, 194, 255, 0.5)"
-                    autoCapitalize="words"
-                    editable={!isLoading}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Téléphone</Text>
-                <View
-                  style={[
-                    styles.inputBox,
-                    focusedField === "phone" && styles.inputBoxFocused,
-                  ]}
-                >
-                  <View style={styles.phonePrefix}>
-                    <Text style={styles.flagText}>🇲🇦</Text>
-                    <Text style={styles.prefixCode}>+212</Text>
-                  </View>
-                  <View style={styles.verticalDivider} />
-                  <TextInput
-                    style={styles.phoneInput}
-                    value={phone}
-                    onChangeText={setPhone}
-                    onFocus={() => setFocusedField("phone")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="6 12 34 56 78"
-                    placeholderTextColor="rgba(189, 194, 255, 0.5)"
-                    keyboardType="phone-pad"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!isLoading}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Mot de passe</Text>
-                <View
-                  style={[
-                    styles.inputBox,
-                    focusedField === "password" && styles.inputBoxFocused,
-                  ]}
-                >
-                  <Feather name="lock" size={20} color="#BDC2FF" style={styles.iconLeft} />
-                  <TextInput
-                    style={styles.passwordInput}
-                    value={password}
-                    onChangeText={setPassword}
-                    onFocus={() => setFocusedField("password")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="Mot de passe"
-                    placeholderTextColor="rgba(189, 194, 255, 0.5)"
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!isLoading}
-                  />
-                  <Pressable
-                    onPress={() => setShowPassword((prev) => !prev)}
-                    hitSlop={8}
-                    accessibilityLabel="Afficher le mot de passe"
-                    style={styles.eyeBtn}
-                  >
-                    <Feather
-                      name={showPassword ? "eye-off" : "eye"}
-                      size={20}
-                      color="#BDC2FF"
-                    />
-                  </Pressable>
-                </View>
-
-                <View style={styles.strengthBlock}>
-                  <View style={styles.strengthBars}>
-                    <View style={[styles.strengthBar, { backgroundColor: seg1Color }]} />
-                    <View style={[styles.strengthBar, { backgroundColor: seg2Color }]} />
-                    <View style={[styles.strengthBar, { backgroundColor: seg3Color }]} />
-                  </View>
-                  <Text style={styles.strengthHint}>8 caractères minimum</Text>
-                </View>
-              </View>
-
-              <View style={styles.termsRow}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Top Section */}
+            <View>
+              <View style={styles.header}>
                 <Pressable
-                  onPress={() => setAcceptedTerms((prev) => !prev)}
-                  style={[
-                    styles.checkboxBox,
-                    acceptedTerms && styles.checkboxBoxChecked,
+                  accessibilityLabel="Retour"
+                  accessibilityRole="button"
+                  onPress={handleBack}
+                  style={({ pressed }) => [
+                    styles.backButton,
+                    pressed && styles.pressedScale,
                   ]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: acceptedTerms }}
                 >
-                  {acceptedTerms ? (
-                    <Feather name="check" size={14} color="#09112F" />
-                  ) : null}
+                  <Text style={styles.backGlyph}>←</Text>
                 </Pressable>
+              </View>
 
-                <Text style={styles.termsText}>
-                  J'accepte les{" "}
-                  <Text
-                    onPress={() => handleLegalInfo("Conditions d'utilisation")}
-                    style={styles.termsLink}
-                  >
-                    Conditions d'utilisation
-                  </Text>{" "}
-                  et la{" "}
-                  <Text
-                    onPress={() => handleLegalInfo("Politique de confidentialité")}
-                    style={styles.termsLink}
-                  >
-                    Politique de confidentialité
-                  </Text>
+              <View style={styles.heroBlock}>
+                <Text style={styles.title}>{t.title}</Text>
+                <Text style={styles.subtitle}>
+                  {role === 'WORKER' ? t.subtitleWorker : t.subtitleClient}
                 </Text>
               </View>
 
-              <View style={styles.submitWrapper}>
+              {/* Form */}
+              <View style={styles.form}>
+                {/* Full Name */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>{t.fullNameLabel}</Text>
+                  <View
+                    style={[
+                      styles.inputShell,
+                      focusedField === 'name' && styles.inputShellFocused,
+                    ]}
+                  >
+                    <Text style={styles.leadingGlyph}>👤</Text>
+                    <TextInput
+                      value={fullName}
+                      onChangeText={(val) => {
+                        setFullName(val);
+                        if (errorMessage) setErrorMessage('');
+                      }}
+                      onFocus={() => setFocusedField('name')}
+                      onBlur={() => setFocusedField(null)}
+                      placeholder={t.fullNamePlaceholder}
+                      placeholderTextColor="rgba(189, 194, 255, 0.5)"
+                      autoCapitalize="words"
+                      textContentType="name"
+                      returnKeyType="next"
+                      onSubmitEditing={() => phoneInputRef.current?.focus()}
+                      style={styles.textInput}
+                    />
+                  </View>
+                </View>
+
+                {/* Phone */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>{t.phoneLabel}</Text>
+                  <View
+                    style={[
+                      styles.inputShell,
+                      focusedField === 'phone' && styles.inputShellFocused,
+                    ]}
+                  >
+                    <View style={styles.prefixBox}>
+                      <Text style={styles.flagText}>🇲🇦</Text>
+                      <Text style={styles.prefixText}>+212</Text>
+                    </View>
+                    <View style={styles.prefixDivider} />
+                    <TextInput
+                      ref={phoneInputRef}
+                      value={phone}
+                      onChangeText={(val) => {
+                        setPhone(val);
+                        if (errorMessage) setErrorMessage('');
+                      }}
+                      onFocus={() => setFocusedField('phone')}
+                      onBlur={() => setFocusedField(null)}
+                      placeholder={t.phonePlaceholder}
+                      placeholderTextColor="rgba(189, 194, 255, 0.5)"
+                      keyboardType="phone-pad"
+                      textContentType="telephoneNumber"
+                      autoComplete="tel"
+                      returnKeyType="next"
+                      onSubmitEditing={() => passwordInputRef.current?.focus()}
+                      style={styles.phoneInput}
+                    />
+                  </View>
+                </View>
+
+                {/* Password */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>{t.passwordLabel}</Text>
+                  <View
+                    style={[
+                      styles.inputShell,
+                      focusedField === 'password' && styles.inputShellFocused,
+                    ]}
+                  >
+                    <Text style={styles.leadingGlyph}>🔒</Text>
+                    <TextInput
+                      ref={passwordInputRef}
+                      value={password}
+                      onChangeText={(val) => {
+                        setPassword(val);
+                        if (errorMessage) setErrorMessage('');
+                      }}
+                      onFocus={() => setFocusedField('password')}
+                      onBlur={() => setFocusedField(null)}
+                      placeholder={t.passwordPlaceholder}
+                      placeholderTextColor="rgba(189, 194, 255, 0.5)"
+                      secureTextEntry={!showPassword}
+                      textContentType="newPassword"
+                      autoComplete="password-new"
+                      returnKeyType="done"
+                      onSubmitEditing={handleSubmit}
+                      style={styles.textInput}
+                    />
+                    <Pressable
+                      accessibilityLabel={
+                        showPassword
+                          ? 'Masquer le mot de passe'
+                          : 'Afficher le mot de passe'
+                      }
+                      accessibilityRole="button"
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      hitSlop={8}
+                      style={styles.eyeButton}
+                    >
+                      <Text style={styles.eyeGlyph}>
+                        {showPassword ? '🙈' : '👁'}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {/* 3-segment strength bar */}
+                  <View style={styles.strengthWrap}>
+                    <View style={styles.strengthBars}>
+                      {[0, 1, 2].map((idx) => (
+                        <View
+                          key={idx}
+                          style={[
+                            styles.strengthSegment,
+                            { backgroundColor: segmentColor(idx) },
+                          ]}
+                        />
+                      ))}
+                    </View>
+                    <Text style={styles.strengthHint}>{t.passwordHint}</Text>
+                  </View>
+                </View>
+
+                {/* Terms Checkbox */}
                 <Pressable
-                  onPress={handleRegister}
-                  disabled={isLoading}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: acceptedTerms }}
+                  onPress={() => {
+                    setAcceptedTerms((prev) => !prev);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  style={styles.termsRow}
+                >
+                  <View
+                    style={[
+                      styles.checkboxBox,
+                      acceptedTerms && styles.checkboxChecked,
+                    ]}
+                  >
+                    {acceptedTerms ? (
+                      <Text style={styles.checkmark}>✓</Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.termsText}>
+                    {t.termsPrefix}
+                    <Text style={styles.termsLink}>{t.termsLink}</Text>
+                    {t.termsMiddle}
+                    <Text style={styles.termsLink}>{t.privacyLink}</Text>
+                  </Text>
+                </Pressable>
+
+                {/* Error Message */}
+                {errorMessage ? (
+                  <Text style={styles.errorText}>{errorMessage}</Text>
+                ) : null}
+
+                {/* Submit CTA */}
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={submitting}
+                  onPress={handleSubmit}
                   style={({ pressed }) => [
-                    styles.submitBtn,
-                    pressed && styles.submitBtnPressed,
-                    isLoading && styles.submitBtnDisabled,
+                    styles.submitButton,
+                    submitting && styles.submitDisabled,
+                    pressed && !submitting && styles.submitPressed,
                   ]}
                 >
-                  {isLoading ? (
-                    <ActivityIndicator color="#09112F" />
+                  {submitting ? (
+                    <ActivityIndicator color={PALETTE.background} />
                   ) : (
-                    <Text style={styles.submitBtnText}>Créer mon compte</Text>
+                    <Text style={styles.submitLabel}>{t.submit}</Text>
                   )}
                 </Pressable>
               </View>
             </View>
-          </View>
 
-          <View style={styles.bottomSection}>
-            <Pressable
-              onPress={handleToggleProRole}
-              style={({ pressed }) => [
-                styles.proPill,
-                role === "worker" && styles.proPillActive,
-                pressed && styles.backBtnPressed,
-              ]}
-            >
-              <Feather name="tool" size={15} color="#FFB300" />
-              <Text style={styles.proPillText}>
-                {role === "worker"
-                  ? "Mode prestataire actif — Passer en client"
-                  : "Vous êtes un professionnel ? Devenir prestataire"}
-              </Text>
-            </Pressable>
-
-            <View style={styles.loginRow}>
-              <Text style={styles.loginPrompt}>Déjà un compte ? </Text>
-              <Pressable onPress={() => navigation.navigate(ROUTES.LOGIN)} hitSlop={8}>
-                <Text style={styles.loginLink}>Se connecter</Text>
+            {/* Bottom Section */}
+            <View style={styles.footer}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  setRole((prev) => (prev === 'WORKER' ? 'CLIENT' : 'WORKER'))
+                }
+                style={({ pressed }) => [
+                  styles.rolePill,
+                  pressed && styles.pressedScale,
+                ]}
+              >
+                <Text style={styles.rolePillIcon}>🔧</Text>
+                <Text style={styles.rolePillText}>
+                  {role === 'WORKER' ? t.switchToClient : t.becomeWorker}
+                </Text>
               </Pressable>
+
+              <View style={styles.loginRow}>
+                <Text style={styles.loginPrompt}>{t.hasAccount}</Text>
+                <Pressable onPress={handleLogin} hitSlop={6}>
+                  <Text style={styles.loginLink}>{t.login}</Text>
+                </Pressable>
+              </View>
             </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </View>
   );
 }
@@ -366,270 +478,259 @@ export default function RegisterScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#09112F",
+    backgroundColor: PALETTE.background,
   },
-  zelligeLayer: {
-    ...StyleSheet.absoluteFillObject,
-    opacity: 0.05,
-  },
-  keyboardAvoider: {
+  flex: {
     flex: 1,
   },
-  scrollContainer: {
+  safeArea: {
+    flex: 1,
+  },
+  scrollContent: {
     flexGrow: 1,
-    justifyContent: "space-between",
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
-    gap: 28,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
-  backRow: {
-    marginBottom: 16,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 9999,
-    backgroundColor: "#161E3C",
-    borderWidth: 1,
-    borderColor: "#2C3352",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  backBtnPressed: {
-    backgroundColor: "#212847",
-    transform: [{ scale: 0.95 }],
-  },
-  titleBlock: {
+  header: {
     marginBottom: 24,
   },
-  headline: {
-    fontFamily: tokens.fonts.bold,
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 999,
+    backgroundColor: PALETTE.surfaceContainer,
+    borderWidth: 1,
+    borderColor: PALETTE.surfaceVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backGlyph: {
+    color: PALETTE.onSurface,
+    fontSize: 20,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  pressedScale: {
+    backgroundColor: PALETTE.surfaceContainerHigh,
+    transform: [{ scale: 0.95 }],
+  },
+  heroBlock: {
+    marginBottom: 32,
+  },
+  title: {
+    color: PALETTE.onSurface,
     fontSize: 26,
     lineHeight: 34,
-    letterSpacing: -0.5,
-    fontWeight: "700",
-    color: "#DDE1FF",
+    letterSpacing: -0.52,
+    fontWeight: '700',
     marginBottom: 4,
   },
   subtitle: {
-    fontFamily: tokens.fonts.regular,
+    color: PALETTE.secondary,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "400",
-    color: "#BDC2FF",
-  },
-  errorBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#93000A",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  errorText: {
-    flex: 1,
-    fontFamily: tokens.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: "#FFDAD6",
   },
   form: {
     gap: 16,
   },
   fieldGroup: {
-    gap: 6,
+    gap: 4,
   },
   label: {
-    fontFamily: tokens.fonts.medium,
+    color: PALETTE.onSurface,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "500",
-    color: "#DDE1FF",
+    fontWeight: '500',
+    marginBottom: 2,
   },
-  inputBox: {
+  inputShell: {
     height: 56,
-    backgroundColor: "#161E3C",
+    backgroundColor: PALETTE.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#2C3352",
+    borderColor: PALETTE.surfaceVariant,
     borderRadius: 16,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 14,
   },
-  inputBoxFocused: {
-    borderColor: "#FFB300",
+  inputShellFocused: {
+    borderColor: PALETTE.primaryContainer,
   },
-  iconLeft: {
-    marginRight: 12,
+  leadingGlyph: {
+    fontSize: 16,
+    marginRight: 10,
   },
   textInput: {
     flex: 1,
-    fontFamily: tokens.fonts.regular,
+    color: PALETTE.onSurface,
     fontSize: 16,
-    color: "#DDE1FF",
+    lineHeight: 22,
     paddingVertical: 0,
   },
-  phonePrefix: {
-    flexDirection: "row",
-    alignItems: "center",
+  prefixBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 4,
-    paddingRight: 10,
+    paddingRight: 12,
   },
   flagText: {
     fontSize: 16,
     lineHeight: 20,
   },
-  prefixCode: {
-    fontFamily: tokens.fonts.medium,
+  prefixText: {
+    color: PALETTE.onSurface,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "500",
-    color: "#DDE1FF",
+    fontWeight: '500',
   },
-  verticalDivider: {
+  prefixDivider: {
     width: 1,
     height: 24,
-    backgroundColor: "#2C3352",
+    backgroundColor: PALETTE.surfaceVariant,
     marginRight: 12,
   },
   phoneInput: {
     flex: 1,
-    fontFamily: tokens.fonts.regular,
+    color: PALETTE.onSurface,
     fontSize: 16,
-    color: "#DDE1FF",
+    lineHeight: 22,
     paddingVertical: 0,
   },
-  passwordInput: {
-    flex: 1,
-    fontFamily: tokens.fonts.regular,
-    fontSize: 16,
-    color: "#DDE1FF",
-    paddingVertical: 0,
-  },
-  eyeBtn: {
+  eyeButton: {
     marginLeft: 8,
-    padding: 4,
-    alignItems: "center",
-    justifyContent: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  strengthBlock: {
+  eyeGlyph: {
+    fontSize: 17,
+  },
+  strengthWrap: {
     marginTop: 8,
-    gap: 6,
   },
   strengthBars: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 4,
+    marginBottom: 4,
   },
-  strengthBar: {
+  strengthSegment: {
     flex: 1,
     height: 6,
-    borderRadius: 9999,
+    borderRadius: 999,
   },
   strengthHint: {
-    fontFamily: tokens.fonts.regular,
+    color: PALETTE.secondary,
     fontSize: 12,
     lineHeight: 18,
-    color: "#BDC2FF",
   },
   termsRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 12,
     paddingTop: 4,
   },
   checkboxBox: {
     width: 20,
     height: 20,
+    marginTop: 2,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#2C3352",
-    backgroundColor: "#09112F",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
+    borderColor: PALETTE.surfaceVariant,
+    backgroundColor: PALETTE.background,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  checkboxBoxChecked: {
-    backgroundColor: "#FFB300",
-    borderColor: "#FFB300",
+  checkboxChecked: {
+    backgroundColor: PALETTE.primaryContainer,
+    borderColor: PALETTE.primaryContainer,
+  },
+  checkmark: {
+    color: PALETTE.background,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 14,
   },
   termsText: {
     flex: 1,
-    fontFamily: tokens.fonts.regular,
+    color: PALETTE.secondary,
     fontSize: 12,
-    lineHeight: 18,
-    color: "#BDC2FF",
+    lineHeight: 19,
   },
   termsLink: {
-    color: "#FFB300",
-    textDecorationLine: "underline",
+    color: PALETTE.primaryContainer,
+    textDecorationLine: 'underline',
   },
-  submitWrapper: {
-    paddingTop: 8,
+  errorText: {
+    color: PALETTE.error,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
   },
-  submitBtn: {
-    width: "100%",
+  submitButton: {
+    marginTop: 8,
+    width: '100%',
     height: 56,
-    borderRadius: 9999,
-    backgroundColor: "#FFB300",
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: PALETTE.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  submitBtnPressed: {
-    backgroundColor: "#FFD79B",
+  submitPressed: {
+    backgroundColor: PALETTE.primary,
     transform: [{ scale: 0.98 }],
   },
-  submitBtnDisabled: {
-    opacity: 0.7,
+  submitDisabled: {
+    opacity: 0.65,
   },
-  submitBtnText: {
-    fontFamily: tokens.fonts.bold,
+  submitLabel: {
+    color: PALETTE.background,
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "700",
-    color: "#09112F",
+    fontWeight: '700',
   },
-  bottomSection: {
-    paddingTop: 12,
-    alignItems: "center",
+  footer: {
+    marginTop: 32,
+    paddingTop: 16,
+    alignItems: 'center',
     gap: 16,
   },
-  proPill: {
-    flexDirection: "row",
-    alignItems: "center",
+  rolePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 9999,
-    backgroundColor: "#161E3C",
+    borderRadius: 999,
+    backgroundColor: PALETTE.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#2C3352",
+    borderColor: PALETTE.surfaceVariant,
   },
-  proPillActive: {
-    borderColor: "#FFB300",
+  rolePillIcon: {
+    fontSize: 14,
   },
-  proPillText: {
-    fontFamily: tokens.fonts.medium,
+  rolePillText: {
+    color: PALETTE.onSurface,
     fontSize: 13,
     lineHeight: 18,
-    color: "#DDE1FF",
+    fontWeight: '500',
   },
   loginRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 4,
   },
   loginPrompt: {
-    fontFamily: tokens.fonts.regular,
+    color: PALETTE.secondary,
     fontSize: 14,
     lineHeight: 20,
-    color: "#BDC2FF",
   },
   loginLink: {
-    fontFamily: tokens.fonts.bold,
+    color: PALETTE.primaryContainer,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "700",
-    color: "#FFB300",
+    fontWeight: '700',
   },
 });

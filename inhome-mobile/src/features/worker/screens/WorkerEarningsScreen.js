@@ -1,169 +1,91 @@
-// File: src/features/worker/screens/WorkerEarningsScreen.js
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { Wallet, TrendingUp, Calendar, CheckCircle } from 'lucide-react-native';
-import { useTheme } from '../../../core/theme';
-import { t } from '../../../core/i18n';
-import { formatPrice } from '../../../core/utils/formatPrice';
-import { useWorkerStore } from '../store/useWorkerStore';
-import ScreenContainer from '../../../shared/components/ui/ScreenContainer';
-import ScreenHeader from '../../../shared/components/ui/ScreenHeader';
-import Loader from '../../../shared/components/feedback/Loader';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialIcons } from '@expo/vector-icons';
+import workerApi from '../api/workerApi';
 
-export const WorkerEarningsScreen = () => {
-  const { theme, tokens } = useTheme();
-  const { earnings, loadEarnings } = useWorkerStore();
+const HISTORY = [
+  { id: '1', title: 'Réparation fuite lavabo', date: "Aujourd'hui • 11:30", amount: '120 DH' },
+  { id: '2', title: 'Remplacement mitigeur', date: "Aujourd'hui • 09:15", amount: '180 DH' },
+  { id: '3', title: 'Débouchage douche', date: 'Hier • 16:45', amount: '150 DH' },
+];
+
+export default function WorkerEarningsScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
+  const [earnings, setEarnings] = useState(null);
+  const [commissions, setCommissions] = useState(null);
 
   useEffect(() => {
-    loadEarnings();
-  }, [loadEarnings]);
+    workerApi.getEarnings().then(setEarnings).catch(() => {});
+    workerApi.getCommissions().then(setCommissions).catch(() => {});
+  }, []);
 
   return (
-    <ScreenContainer>
-      <ScreenHeader title={t('worker.earnings.title')} />
-      <ScrollView contentContainerStyle={{ padding: tokens.Spacing.lg }}>
-        <View
-          style={[
-            styles.heroCard,
-            {
-              backgroundColor: theme.accent,
-              borderRadius: tokens.Radius.lg,
-              padding: tokens.Spacing.xl,
-            },
-          ]}
-        >
-          <Text style={[styles.heroLabel, { color: theme.onAccent }]}>Revenus d'aujourd'hui</Text>
-          <Text style={[styles.heroAmount, { color: theme.onAccent }]}>
-            {formatPrice(earnings?.todayMAD ?? 0)}
-          </Text>
+    <View style={[styles.root, { paddingTop: Math.max(insets.top, 16) + 8 }]}>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+
+      <View style={styles.header}>
+        <Pressable onPress={() => navigation?.goBack?.()} style={styles.backBtn}>
+          <MaterialIcons name="arrow-back" size={22} color="#DDE1FF" />
+        </Pressable>
+        <Text style={styles.headerTitle}>Mes revenus</Text>
+        <View style={{ width: 44 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.heroCard}>
+          <Text style={styles.heroLabel}>Revenus d'aujourd'hui</Text>
+          <Text style={styles.heroAmount}>420 DH</Text>
         </View>
 
         <View style={styles.statsRow}>
-          <View
-            style={[
-              styles.statCard,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-                borderRadius: tokens.Radius.md,
-                padding: tokens.Spacing.md,
-              },
-            ]}
-          >
-            <Calendar size={18} color={theme.accent} />
-            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Cette semaine</Text>
-            <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-              {formatPrice(earnings?.weekMAD ?? 0)}
-            </Text>
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>Cette semaine</Text>
+            <Text style={styles.statValue}>2 850 DH</Text>
           </View>
-
-          <View
-            style={[
-              styles.statCard,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-                borderRadius: tokens.Radius.md,
-                padding: tokens.Spacing.md,
-              },
-            ]}
-          >
-            <TrendingUp size={18} color={theme.success} />
-            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Ce mois</Text>
-            <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-              {formatPrice(earnings?.monthMAD ?? 0)}
-            </Text>
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>Ce mois</Text>
+            <Text style={styles.statValue}>9 400 DH</Text>
           </View>
         </View>
 
-        <Text style={[styles.sectionTitle, { color: theme.textPrimary, marginTop: tokens.Spacing.xl, marginBottom: tokens.Spacing.md }]}>
-          Dernières prestations encaissées :
-        </Text>
+        <View style={styles.commissionCard}>
+          <Text style={styles.statLabel}>Commission due</Text>
+          <Text style={[styles.statValue, { color: '#63F4E0' }]}>0 DH</Text>
+        </View>
 
-        {earnings?.history?.map((item) => (
-          <View
-            key={item.id}
-            style={[
-              styles.historyItem,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-                borderRadius: tokens.Radius.md,
-                padding: tokens.Spacing.md,
-                marginBottom: tokens.Spacing.sm,
-              },
-            ]}
-          >
-            <View>
-              <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{item.title}</Text>
-              <Text style={[styles.itemDate, { color: theme.textSecondary }]}>{item.date}</Text>
+        <Text style={styles.sectionTitle}>Dernières interventions</Text>
+        {HISTORY.map((item) => (
+          <View key={item.id} style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{item.title}</Text>
+              <Text style={styles.rowDate}>{item.date}</Text>
             </View>
-            <Text style={[styles.itemAmount, { color: theme.success }]}>
-              +{formatPrice(item.amountMAD)}
-            </Text>
+            <Text style={styles.rowAmount}>{item.amount}</Text>
           </View>
         ))}
-        {/* TODO(INH-earnings): Virement bancaire / RIB vers CIH ou Attijariwafa Bank */}
       </ScrollView>
-    </ScreenContainer>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  heroCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  heroLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    opacity: 0.9,
-  },
-  heroAmount: {
-    fontSize: 36,
-    fontWeight: '900',
-    marginTop: 4,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  statCard: {
-    flex: 1,
-    borderWidth: 1,
-  },
-  statLabel: {
-    fontSize: 12,
-    marginTop: 6,
-  },
-  statValue: {
-    fontSize: 18,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  historyItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  itemTitle: {
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  itemDate: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  itemAmount: {
-    fontWeight: '800',
-    fontSize: 16,
-  },
+  root: { flex: 1, backgroundColor: '#09112F', paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  backBtn: { width: 44, height: 44, borderRadius: 999, backgroundColor: '#161E3C', alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { color: '#DDE1FF', fontSize: 17, fontWeight: '700' },
+  content: { gap: 14, paddingBottom: 28 },
+  heroCard: { backgroundColor: '#FFB300', borderRadius: 24, padding: 24, alignItems: 'center' },
+  heroLabel: { color: '#281900', fontSize: 13, fontWeight: '600' },
+  heroAmount: { color: '#281900', fontSize: 36, fontWeight: '700', marginTop: 4 },
+  statsRow: { flexDirection: 'row', gap: 12 },
+  statCard: { flex: 1, backgroundColor: '#161E3C', borderRadius: 16, padding: 16 },
+  commissionCard: { backgroundColor: '#161E3C', borderRadius: 16, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  statLabel: { color: '#D6C4AC', fontSize: 12 },
+  statValue: { color: '#DDE1FF', fontSize: 18, fontWeight: '700', marginTop: 4 },
+  sectionTitle: { color: '#D6C4AC', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#161E3C', borderRadius: 16, padding: 14 },
+  rowTitle: { color: '#DDE1FF', fontSize: 14, fontWeight: '600' },
+  rowDate: { color: '#9E8E78', fontSize: 12, marginTop: 2 },
+  rowAmount: { color: '#FFD79B', fontSize: 15, fontWeight: '700' },
 });
-
-export default WorkerEarningsScreen;

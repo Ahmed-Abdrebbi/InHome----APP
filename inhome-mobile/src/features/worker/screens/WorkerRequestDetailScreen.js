@@ -1,139 +1,95 @@
-// File: src/features/worker/screens/WorkerRequestDetailScreen.js
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { MapPin, AlertTriangle, ShieldCheck } from 'lucide-react-native';
-import { useTheme } from '../../../core/theme';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialIcons } from '@expo/vector-icons';
 import { ROUTES } from '../../../app/navigation/routes';
-import { formatPrice } from '../../../core/utils/formatPrice';
-import ScreenContainer from '../../../shared/components/ui/ScreenContainer';
-import ScreenHeader from '../../../shared/components/ui/ScreenHeader';
-import PrimaryButton from '../../../shared/components/ui/PrimaryButton';
-import CustomMapView from '../../../shared/components/map/CustomMapView';
 
-export const WorkerRequestDetailScreen = () => {
-  const navigation = useNavigation();
-  const route = useRoute();
-  const { theme, tokens } = useTheme();
-
-  const request = route.params?.request || {
-    id: 'req_1',
-    categoryId: 'plomberie',
-    address: 'Quartier Palmier, Casablanca',
-    proposedPrice: 120,
-    description: 'Robinet mélangeur cuisine qui fuit en permanence sous le meuble.',
-    tier: 'STANDARD',
-  };
-
-  const handleOpenOffer = () => {
-    navigation.navigate(ROUTES.SEND_OFFER, { request });
+export default function WorkerRequestDetailScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
+  const request = route?.params?.request || {
+    id: 'bk_demo_1',
+    category: 'Plomberie Urgente',
+    description: 'Fuite sous évier cuisine, joint à remplacer.',
+    address: 'Quartier Racine, Casablanca',
+    distance: '1,2 km',
+    eta: '4 min',
+    price: 80,
+    clientName: 'Ahmed A.',
+    clientRating: '4.9',
   };
 
   return (
-    <ScreenContainer>
-      <ScreenHeader title="Détail de la demande" />
-      <ScrollView contentContainerStyle={{ padding: tokens.Spacing.lg }}>
-        <View style={styles.mapWrap}>
-          <CustomMapView style={StyleSheet.absoluteFillObject} />
-          <View style={[styles.privacyBanner, { backgroundColor: theme.surface + 'EE' }]}>
-            <ShieldCheck size={16} color={theme.success} />
-            <Text style={[styles.privacyText, { color: theme.textSecondary }]}>
-              Adresse exacte dévoilée dès l'acceptation de votre offre
+    <View style={[styles.root, { paddingTop: Math.max(insets.top, 16) + 8 }]}>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+
+      <View style={styles.header}>
+        <Pressable onPress={() => navigation?.goBack?.()} style={styles.backBtn}>
+          <MaterialIcons name="arrow-back" size={22} color="#DDE1FF" />
+        </Pressable>
+        <Text style={styles.headerTitle}>Détail de la mission</Text>
+        <View style={{ width: 44 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.privacyBanner}>
+          <MaterialIcons name="verified-user" size={18} color="#63F4E0" />
+          <Text style={styles.privacyText}>
+            L’adresse exacte sera visible après acceptation de votre offre.
+          </Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.category}>{request.category}</Text>
+          <Text style={styles.price}>{request.price} DH</Text>
+          <Text style={styles.desc}>{request.description}</Text>
+
+          <View style={styles.metaRow}>
+            <MaterialIcons name="location-on" size={16} color="#FFB300" />
+            <Text style={styles.metaText}>{request.address}</Text>
+          </View>
+          <View style={styles.metaRow}>
+            <MaterialIcons name="person" size={16} color="#63F4E0" />
+            <Text style={styles.metaText}>
+              {request.clientName} • {request.clientRating} ★
             </Text>
           </View>
         </View>
-
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              borderRadius: tokens.Radius.lg,
-              padding: tokens.Spacing.lg,
-              marginTop: tokens.Spacing.lg,
-            },
-          ]}
-        >
-          <Text style={[styles.category, { color: theme.accent }]}>
-            {request.categoryId?.toUpperCase()}
-          </Text>
-          <Text style={[styles.proposedPrice, { color: theme.textPrimary }]}>
-            Tarif proposé par le client : {formatPrice(request.proposedPrice)}
-          </Text>
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary, marginTop: tokens.Spacing.md }]}>
-            Description du problème :
-          </Text>
-          <Text style={[styles.desc, { color: theme.textPrimary }]}>{request.description}</Text>
-
-          <View style={[styles.metaRow, { borderColor: theme.borderSubtle, marginTop: tokens.Spacing.md }]}>
-            <MapPin size={16} color={theme.textSecondary} />
-            <Text style={[styles.address, { color: theme.textSecondary }]}>{request.address}</Text>
-          </View>
-        </View>
-
-        <View style={{ marginTop: tokens.Spacing.xl }}>
-          <PrimaryButton title="Répondre & Envoyer une offre" onPress={handleOpenOffer} />
-        </View>
-        {/* TODO(INH-worker): Afficher les photos jointes par le client dans un carrousel */}
       </ScrollView>
-    </ScreenContainer>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+        <Pressable
+          onPress={() => navigation?.navigate?.(ROUTES.SEND_OFFER, { request })}
+          style={styles.cta}
+        >
+          <Text style={styles.ctaText}>Envoyer une offre</Text>
+        </Pressable>
+      </View>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  mapWrap: {
-    height: 180,
-    borderRadius: 12,
-    overflow: 'hidden',
-    position: 'relative',
-  },
+  root: { flex: 1, backgroundColor: '#09112F', paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  backBtn: { width: 44, height: 44, borderRadius: 999, backgroundColor: '#161E3C', alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { color: '#DDE1FF', fontSize: 17, fontWeight: '700' },
+  content: { gap: 14 },
   privacyBanner: {
-    position: 'absolute',
-    bottom: 8,
-    left: 8,
-    right: 8,
-    padding: 8,
-    borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+    backgroundColor: 'rgba(99,244,224,0.12)',
+    borderRadius: 14,
+    padding: 12,
   },
-  privacyText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  card: {
-    borderWidth: 1,
-  },
-  category: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  proposedPrice: {
-    fontSize: 20,
-    fontWeight: '800',
-    marginTop: 6,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  desc: {
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 4,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingTop: 10,
-    borderTopWidth: 1,
-  },
-  address: {
-    fontSize: 14,
-  },
+  privacyText: { flex: 1, color: '#63F4E0', fontSize: 12, fontWeight: '500' },
+  card: { backgroundColor: '#161E3C', borderRadius: 20, padding: 18, gap: 10 },
+  category: { color: '#FFD79B', fontSize: 13, fontWeight: '700', textTransform: 'uppercase' },
+  price: { color: '#DDE1FF', fontSize: 30, fontWeight: '700' },
+  desc: { color: '#D6C4AC', fontSize: 15, lineHeight: 22 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  metaText: { color: '#DDE1FF', fontSize: 14 },
+  footer: { paddingTop: 12 },
+  cta: { height: 54, borderRadius: 999, backgroundColor: '#FFB300', alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: '#281900', fontSize: 16, fontWeight: '700' },
 });
-
-export default WorkerRequestDetailScreen;

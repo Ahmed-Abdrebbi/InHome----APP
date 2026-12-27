@@ -12,8 +12,8 @@ const spacingScale = {
 const radiusScale = {
   sm: 4,
   md: 8,
-  lg: 8,
-  xl: 12,
+  lg: 12,
+  xl: 16,
   iconTile: 28,
   full: 9999,
 };
@@ -39,7 +39,6 @@ const typographyScale = {
   labelMd: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
   labelSm: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
-  // Convenience accessor: tokens.Typography.fontSize.lg etc.
   fontSize: {
     display: 36,
     lg: 28,

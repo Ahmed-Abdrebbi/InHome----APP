@@ -1,102 +1,36 @@
-// File: src/features/auth/store/useAuthStore.js
-import { create } from 'zustand';
-import secureStorage from '../../../core/storage/secureStorage';
-import appStorage from '../../../core/storage/appStorage';
-import { STORAGE_KEYS } from '../../../core/config/constants';
-import authApi from '../api/authApi';
-import { setOnUnauthorized } from '../../../core/api/client';
-import { useSettingsStore } from '../../account/store/useSettingsStore';
-import { useBookingStore } from '../../booking/store/useBookingStore';
-import { useOffersStore } from '../../booking/store/useOffersStore';
-import { useJobStore } from '../../tracking/store/useJobStore';
-import { useBookingChatStore } from '../../chat/store/useBookingChatStore';
+import { create } from "zustand";
+import authApi from "../api/authApi";
 
-export const useAuthStore = create((set, get) => ({
+export const useAuthStore = create((set) => ({
   user: null,
   token: null,
-  status: 'idle', // 'idle' | 'loading' | 'signedIn' | 'signedOut'
+  status: "signedOut", // 'signedOut' | 'loading' | 'signedIn'
   error: null,
 
-  hydrate: async () => {
-    try {
-      set({ status: 'loading' });
-      const token = await secureStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-      const user = await appStorage.getItem(STORAGE_KEYS.USER_DATA, true);
-
-      if (token && user) {
-        set({ token, user, status: 'signedIn', error: null });
-      } else {
-        set({ token: null, user: null, status: 'signedOut', error: null });
-      }
-    } catch (e) {
-      console.warn('[useAuthStore] Erreur hydratation:', e);
-      set({ token: null, user: null, status: 'signedOut', error: e.message });
-    }
-  },
-
   login: async (credentials) => {
+    set({ status: "loading", error: null });
     try {
-      set({ status: 'loading', error: null });
-      const { token, user } = await authApi.login(credentials);
-
-      await secureStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
-      await appStorage.setItem(STORAGE_KEYS.USER_DATA, user);
-
-      if (user?.role === 'WORKER') {
-        await useSettingsStore.getState().setActiveMode('worker');
-      } else if (user?.role === 'CLIENT') {
-        await useSettingsStore.getState().setActiveMode('client');
-      }
-
-      set({ token, user, status: 'signedIn', error: null });
-      return { success: true, user };
-    } catch (error) {
-      set({ status: 'signedOut', error: error.message || 'Échec de la connexion' });
-      throw error;
+      const { user, token } = await authApi.login(credentials);
+      set({ user, token, status: "signedIn", error: null });
+      return user;
+    } catch (e) {
+      set({ status: "signedOut", error: e.message });
+      throw e;
     }
   },
 
   register: async (data) => {
+    set({ status: "loading", error: null });
     try {
-      set({ status: 'loading', error: null });
-      const { token, user } = await authApi.register(data);
-
-      await secureStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
-      await appStorage.setItem(STORAGE_KEYS.USER_DATA, user);
-
-      if (user?.role === 'WORKER') {
-        await useSettingsStore.getState().setActiveMode('worker');
-      } else if (user?.role === 'CLIENT') {
-        await useSettingsStore.getState().setActiveMode('client');
-      }
-
-      set({ token, user, status: 'signedIn', error: null });
-      return { success: true, user };
-    } catch (error) {
-      set({ status: 'signedOut', error: error.message || "Échec de l'inscription" });
-      throw error;
-    }
-  },
-
-  logout: async () => {
-    try {
-      await secureStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
-      await appStorage.removeItem(STORAGE_KEYS.USER_DATA);
-      await useSettingsStore.getState().setActiveMode('client');
-      useBookingStore.getState().reset();
-      useOffersStore.getState().reset();
-      useJobStore.getState().reset();
-      useBookingChatStore.getState().reset();
-      set({ user: null, token: null, status: 'signedOut', error: null });
+      const { user, token } = await authApi.register(data);
+      set({ user, token, status: "signedIn", error: null });
+      return user;
     } catch (e) {
-      console.warn('[useAuthStore] Erreur logout:', e);
+      set({ status: "signedOut", error: e.message });
+      throw e;
     }
   },
+
+  logout: () =>
+    set({ user: null, token: null, status: "signedOut", error: null }),
 }));
-
-// Injection du callback de déconnexion automatique en cas de 401
-setOnUnauthorized(() => {
-  useAuthStore.getState().logout();
-});
-
-export default useAuthStore;

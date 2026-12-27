@@ -1,30 +1,19 @@
-// File: src/features/auth/api/authApi.js
-import ENV from '../../../core/config/env';
-import apiClient from '../../../core/api/client';
-import ENDPOINTS from '../../../core/api/endpoints';
-import { authMock } from '../../../core/api/mocks/authMock';
+import apiClient from "../../../core/api/client";
+import ENDPOINTS from "../../../core/api/endpoints";
 
 export const authApi = {
-  async login(credentials) {
-    if (ENV.USE_MOCKS) {
-      return authMock.login(credentials);
-    }
-    return apiClient.post(ENDPOINTS.AUTH_LOGIN, credentials);
-  },
+  login: ({ phone, password }) =>
+    apiClient.post(ENDPOINTS.AUTH_LOGIN, { phone, password }),
 
-  async register(data) {
-    if (ENV.USE_MOCKS) {
-      return authMock.register(data);
-    }
-    return apiClient.post(ENDPOINTS.AUTH_REGISTER, data);
-  },
+  register: ({ fullName, phone, password, role = "CLIENT" }) =>
+    apiClient.post(ENDPOINTS.AUTH_REGISTER, {
+      fullName,
+      phone,
+      password,
+      role,
+    }),
 
-  async getMe() {
-    if (ENV.USE_MOCKS) {
-      return authMock.getMe();
-    }
-    return apiClient.get(ENDPOINTS.AUTH_ME);
-  },
+  getMe: () => apiClient.get(ENDPOINTS.AUTH_ME),
 };
 
 export default authApi;
