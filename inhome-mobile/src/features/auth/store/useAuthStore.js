@@ -30,6 +30,16 @@ export const useAuthStore = create((set) => ({
 
   login: async (credentials) => {
     set({ status: "loading", error: null });
+    if (process.env.EXPO_PUBLIC_USE_MOCKS === "true") {
+      const demoUser = {
+        id: "demo_user_1",
+        fullName: "Demo User",
+        phone: credentials.phone,
+        role: "CLIENT",
+      };
+      set({ user: demoUser, token: "demo_token", status: "signedIn", error: null });
+      return demoUser;
+    }
     try {
       const { user, token } = await authApi.login(credentials);
       await SecureStore.setItemAsync(TOKEN_KEY, token);
@@ -44,6 +54,16 @@ export const useAuthStore = create((set) => ({
 
   register: async (data) => {
     set({ status: "loading", error: null });
+    if (process.env.EXPO_PUBLIC_USE_MOCKS === "true") {
+      const demoUser = {
+        id: "demo_user_1",
+        fullName: data.fullName || "Demo User",
+        phone: data.phone,
+        role: data.role || "CLIENT",
+      };
+      set({ user: demoUser, token: "demo_token", status: "signedIn", error: null });
+      return demoUser;
+    }
     try {
       const { user, token } = await authApi.register(data);
       await SecureStore.setItemAsync(TOKEN_KEY, token);
