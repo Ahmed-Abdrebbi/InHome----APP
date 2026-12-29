@@ -37,6 +37,7 @@ export const majorelleTheme = {
   },
   gradients: {
     splash: ['#09112F', '#0D1742', '#040B2A'],
+    majorelleCanvas: ['#09112F', '#0D1742', '#040B2A'],
     hero: ['#1023D7', '#232873'],
   },
 };

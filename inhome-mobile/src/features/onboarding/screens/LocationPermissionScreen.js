@@ -59,7 +59,7 @@ export default function LocationPermissionScreen({ navigation, onComplete }) {
       return;
     }
     if (navigation?.navigate) {
-      navigation.navigate('Login');
+      navigation.navigate('AuthStack', { screen: 'Login' });
     }
   };
 

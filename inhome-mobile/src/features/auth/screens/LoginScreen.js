@@ -63,9 +63,6 @@ const COPY = {
     loginFailed: 'بيانات الدخول غير صحيحة.',
   },
 };
-const { login } = useAuthStore()
-const { register } = useAuthStore()
-
 
 
 function ZelligeGridBackground() {
