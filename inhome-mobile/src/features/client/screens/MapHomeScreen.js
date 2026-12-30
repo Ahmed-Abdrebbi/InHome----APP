@@ -14,6 +14,7 @@ import {
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { ROUTES } from '../../../app/navigation/routes';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
+import RealMap, { DEFAULT_REGION } from '../../../shared/components/map/RealMap';
 import clientApi from '../api/clientApi';
 import { useMapStore } from '../store/useMapStore';
 
@@ -243,6 +244,22 @@ export default function MapHomeScreen({ navigation, route }) {
   const [searchQuery, setSearchQuery] = useState('');
   const recenterRotate = useRef(new Animated.Value(0)).current;
   const setProviders = useMapStore((s) => s.setProviders);
+  const storeProviders = useMapStore((s) => s.providers);
+
+  const FALLBACK_WORKERS = useMemo(
+    () => [
+      { id: 'w_demo_1', name: 'Youssef El Amrani', category: 'plumbing', eta: '4 min', rating: 4.9, lat: 33.5802, lng: -7.5965 },
+      { id: 'w_demo_2', name: 'Karim El Idrissi', category: 'electricity', eta: '7 min', rating: 4.8, lat: 33.5778, lng: -7.5812 },
+      { id: 'w_demo_3', name: 'Rachid Tazi', category: 'painting', eta: '12 min', rating: 4.7, lat: 33.5675, lng: -7.5825 },
+      { id: 'w_demo_4', name: 'Nadia Benali', category: 'cleaning', eta: '9 min', rating: 4.9, lat: 33.5688, lng: -7.5978 },
+    ],
+    []
+  );
+
+  const mapWorkers =
+    Array.isArray(storeProviders) && storeProviders.length > 0
+      ? storeProviders
+      : FALLBACK_WORKERS;
 
   useEffect(() => {
     clientApi
@@ -296,9 +313,23 @@ export default function MapHomeScreen({ navigation, route }) {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      {/* Full-screen Map Background */}
+      {/* Full-screen Real Map Background */}
       <View style={StyleSheet.absoluteFill}>
-        <MapCanvas />
+        <RealMap
+          style={StyleSheet.absoluteFill}
+          region={DEFAULT_REGION}
+          userLabel={t.userLocation}
+          workers={mapWorkers}
+          onWorkerPress={(worker) =>
+            navigation?.navigate?.(ROUTES.REQUEST_DETAILS, {
+              category: worker?.category || selectedService.id,
+              categoryLabel: selectedServiceLabel,
+              artisanId: worker?.id,
+              artisanName: worker?.name || worker?.full_name,
+              lang: locale,
+            })
+          }
+        />
 
         <SafeAreaView style={styles.topControlsSafe}>
           <View style={styles.topControlsRow}>
@@ -314,7 +345,9 @@ export default function MapHomeScreen({ navigation, route }) {
             <View style={styles.rightControls}>
               <View style={styles.activePill}>
                 <View style={styles.activeDot} />
-                <Text style={styles.activePillText}>{t.activeArtisans}</Text>
+                <Text style={styles.activePillText}>
+                  {mapWorkers.length} {locale === 'ar' ? 'حرفي نشط' : 'Artisans actifs'}
+                </Text>
               </View>
 
               <Pressable
@@ -332,47 +365,6 @@ export default function MapHomeScreen({ navigation, route }) {
             </View>
           </View>
         </SafeAreaView>
-
-        <View style={styles.userPinWrap}>
-          <View style={styles.locationBadge}>
-            <View style={styles.locationBadgeDot} />
-            <Text style={styles.locationBadgeText}>{t.userLocation}</Text>
-          </View>
-          <View style={styles.userPinPulseOuter}>
-            <View style={styles.userPinPulseInner}>
-              <View style={styles.userPinCore}>
-                <Text style={styles.userPinGlyph}>⌂</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        <View style={[styles.artisanPin, styles.pinPlumber]}>
-          <View style={[styles.etaTag, styles.etaTagTeal]}>
-            <Text style={styles.etaTextTeal}>4 min</Text>
-          </View>
-          <View style={styles.artisanBubble}>
-            <Text style={styles.artisanEmoji}>🔧</Text>
-          </View>
-        </View>
-
-        <View style={[styles.artisanPin, styles.pinElectrician]}>
-          <View style={[styles.etaTag, styles.etaTagSaffron]}>
-            <Text style={styles.etaTextSaffron}>7 min</Text>
-          </View>
-          <View style={styles.artisanBubble}>
-            <Text style={styles.artisanEmoji}>⚡</Text>
-          </View>
-        </View>
-
-        <View style={[styles.artisanPin, styles.pinPainter]}>
-          <View style={[styles.etaTag, styles.etaTagMuted]}>
-            <Text style={styles.etaTextMuted}>12 min</Text>
-          </View>
-          <View style={styles.artisanBubble}>
-            <Text style={styles.artisanEmojiSmall}>🎨</Text>
-          </View>
-        </View>
       </View>
 
       {/* Draggable Majorelle Bottom Sheet */}

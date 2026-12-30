@@ -26,6 +26,7 @@ import Svg, {
 import { ROUTES } from '../../../app/navigation/routes';
 import clientApi from '../api/clientApi';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
+import RealMap, { DEFAULT_REGION } from '../../../shared/components/map/RealMap';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -303,7 +304,28 @@ export default function JobTrackingScreen({ navigation, route }) {
 
       {/* Top Map Section */}
       <View style={styles.mapSection}>
-        <RacineTrackingMap dashOffset={dashAnim} showTraffic={showTraffic} />
+        <RealMap
+          style={StyleSheet.absoluteFill}
+          region={DEFAULT_REGION}
+          userLocation={{
+            latitude: DEFAULT_REGION.latitude + 0.008,
+            longitude: DEFAULT_REGION.longitude + 0.006,
+          }}
+          userLabel={t.homeLabel}
+          workers={[
+            {
+              id: 'active_artisan',
+              category: 'plumbing',
+              eta: t.artisanTag,
+              lat: DEFAULT_REGION.latitude - 0.004,
+              lng: DEFAULT_REGION.longitude - 0.005,
+            },
+          ]}
+          routeCoords={[
+            { latitude: DEFAULT_REGION.latitude - 0.004, longitude: DEFAULT_REGION.longitude - 0.005 },
+            { latitude: DEFAULT_REGION.latitude + 0.008, longitude: DEFAULT_REGION.longitude + 0.006 },
+          ]}
+        />
 
         {/* Floating Map Header Controls */}
         <SafeAreaView style={styles.topSafe}>
@@ -334,48 +356,6 @@ export default function JobTrackingScreen({ navigation, route }) {
             </Pressable>
           </View>
         </SafeAreaView>
-
-        {/* Live Artisan Marker */}
-        <View pointerEvents="none" style={styles.artisanPinWrap}>
-          <View style={styles.artisanTag}>
-            <View style={styles.tealDotSmall} />
-            <Text style={styles.artisanTagText}>
-              {t.artisanTag} <Text style={styles.artisanDist}>{t.distTag}</Text>
-            </Text>
-          </View>
-          <View style={styles.pinHaloCenter}>
-            <Animated.View
-              style={[
-                styles.haloRing,
-                styles.haloTeal,
-                { transform: [{ scale: pulseAnim }] },
-              ]}
-            />
-            <View style={styles.artisanPinCircle}>
-              <Text style={styles.artisanPinEmoji}>🔧</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Home Location Pin */}
-        <View pointerEvents="none" style={styles.homePinWrap}>
-          <View style={styles.homeTag}>
-            <View style={styles.goldDotSmall} />
-            <Text style={styles.homeTagText}>{t.homeLabel}</Text>
-          </View>
-          <View style={styles.pinHaloCenter}>
-            <Animated.View
-              style={[
-                styles.haloRing,
-                styles.haloGold,
-                { transform: [{ scale: pulseAnim }] },
-              ]}
-            />
-            <View style={styles.homePinCircle}>
-              <Text style={styles.homePinEmoji}>⌂</Text>
-            </View>
-          </View>
-        </View>
 
         {/* Right Utility Rail */}
         <View style={styles.rightRail}>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Alert,
   Animated,
   Dimensions,
   Image,
@@ -155,6 +156,13 @@ export default function MenuDrawerScreen({
     handleClose();
     if (routeName && navigation?.navigate) {
       navigation.navigate(routeName);
+    } else {
+      Alert.alert(
+        locale === 'ar' ? 'قريباً' : 'Bientôt disponible',
+        locale === 'ar'
+          ? 'هذه الميزة ستكون متاحة في التحديث القادم.'
+          : 'Cette section sera disponible dans la prochaine mise à jour.'
+      );
     }
   };
 
@@ -164,9 +172,9 @@ export default function MenuDrawerScreen({
       return;
     }
     handleClose();
-    navigation?.navigate?.(ROUTES?.REGISTER || 'Register', {
-      role: 'WORKER',
-      lang: locale,
+    navigation?.navigate?.('AuthStack', {
+      screen: 'Register',
+      params: { role: 'WORKER', lang: locale },
     });
   };
 
@@ -175,7 +183,7 @@ export default function MenuDrawerScreen({
       key: 'bookings',
       label: t.items.bookings,
       icon: '📋',
-      route: ROUTES?.BOOKINGS || 'BookingsList',
+      route: ROUTES.HISTORY,
       badgeText: activeBookingsCount > 0 ? t.activeBookings(activeBookingsCount) : null,
       badgeVariant: 'saffron',
     },
@@ -183,51 +191,51 @@ export default function MenuDrawerScreen({
       key: 'history',
       label: t.items.history,
       icon: '🕒',
-      route: ROUTES?.HISTORY || 'BookingHistory',
+      route: ROUTES.HISTORY,
     },
     {
       key: 'favorites',
       label: t.items.favorites,
       icon: '♡',
-      route: ROUTES?.FAVORITES || 'FavoriteWorkers',
+      route: ROUTES.HISTORY,
       metaText: favoritesCount > 0 ? t.favoritesCount(favoritesCount) : null,
     },
     {
       key: 'addresses',
       label: t.items.addresses,
       icon: '📍',
-      route: ROUTES?.ADDRESSES || 'SavedAddresses',
+      route: ROUTES.PROFILE_ADDRESSES,
     },
     {
       key: 'notifications',
       label: t.items.notifications,
       icon: '🔔',
-      route: ROUTES?.NOTIFICATIONS || 'Notifications',
+      route: null,
       hasDot: hasUnreadNotifications,
     },
     {
       key: 'security',
       label: t.items.security,
       icon: '🛡',
-      route: ROUTES?.SECURITY || 'Security',
+      route: null,
     },
     {
       key: 'settings',
       label: t.items.settings,
       icon: '⚙',
-      route: ROUTES?.SETTINGS || 'Settings',
+      route: null,
     },
     {
       key: 'help',
       label: t.items.help,
       icon: '❓',
-      route: ROUTES?.HELP || 'Help',
+      route: null,
     },
     {
       key: 'support',
       label: t.items.support,
       icon: '🎧',
-      route: ROUTES?.SUPPORT || 'Support',
+      route: ROUTES.CHAT,
       badgeText: t.supportBadge,
       badgeVariant: 'muted',
     },
@@ -272,7 +280,7 @@ export default function MenuDrawerScreen({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Voir le profil"
-                onPress={() => handleNavigate('profile', ROUTES?.PROFILE || 'AccountProfile')}
+                onPress={() => handleNavigate('profile', ROUTES.PROFILE_ADDRESSES)}
                 style={({ pressed }) => [
                   styles.profileCard,
                   pressed && styles.profileCardPressed,

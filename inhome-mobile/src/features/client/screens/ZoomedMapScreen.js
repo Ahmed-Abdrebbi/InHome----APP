@@ -19,6 +19,7 @@ import Svg, {
 } from 'react-native-svg';
 import { ROUTES } from '../../../app/navigation/routes';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
+import RealMap, { DEFAULT_REGION } from '../../../shared/components/map/RealMap';
 
 const PALETTE = {
   background: '#09112f',
@@ -410,69 +411,20 @@ export default function ZoomedMapScreen({ navigation, route }) {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      {/* Full-screen Interactive Map Canvas */}
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          { transform: [{ scale: zoomScale }] },
-        ]}
-      >
-        <ZoomedMapCanvas />
-
-        {/* Artisan Pins */}
-        {filteredArtisans.map((artisan) => (
-          <Pressable
-            key={artisan.id}
-            accessibilityRole="button"
-            onPress={() => handleSelectArtisan(artisan)}
-            style={({ pressed }) => [
-              styles.artisanPinWrap,
-              { top: artisan.top, left: artisan.left },
-              pressed && styles.pinPressed,
-            ]}
-          >
-            {artisan.badge ? (
-              <View style={styles.pinTag}>
-                <Text
-                  style={[
-                    styles.pinTagText,
-                    artisan.trade === 'electricity' && styles.pinTagSaffron,
-                  ]}
-                >
-                  {artisan.badge}
-                </Text>
-              </View>
-            ) : null}
-
-            <View style={[styles.pinBadge, { backgroundColor: artisan.bg }]}>
-              <Text style={styles.pinIcon}>{artisan.icon}</Text>
-              {artisan.verified ? (
-                <View style={styles.verifiedRing}>
-                  <View style={styles.verifiedDot}>
-                    <Text style={styles.verifiedCheck}>✓</Text>
-                  </View>
-                </View>
-              ) : null}
-            </View>
-          </Pressable>
-        ))}
-
-        {/* Client Location: Ahmed (Racine, Casablanca) */}
-        <View style={styles.clientPinWrap}>
-          <View style={styles.clientAddressPill}>
-            <View style={styles.clientDot} />
-            <Text style={styles.clientHereText}>{t.youAreHere}</Text>
-            <Text style={styles.clientAreaText}>{t.area}</Text>
-          </View>
-
-          <View style={styles.gpsOuterRing}>
-            <View style={styles.gpsInnerRing}>
-              <View style={styles.clientPinCore}>
-                <Text style={styles.clientHomeGlyph}>⌂</Text>
-              </View>
-            </View>
-          </View>
-        </View>
+      {/* Full-screen Interactive Real Map */}
+      <View style={StyleSheet.absoluteFill}>
+        <RealMap
+          style={StyleSheet.absoluteFill}
+          region={{
+            ...DEFAULT_REGION,
+            latitudeDelta: 0.035 / zoomScale,
+            longitudeDelta: 0.035 / zoomScale,
+          }}
+          userLabel={`${t.youAreHere} ${t.area}`}
+          workers={filteredArtisans}
+          onWorkerPress={handleSelectArtisan}
+          radiusMeters={1500}
+        />
       </View>
 
       {/* Top Floating Bar */}

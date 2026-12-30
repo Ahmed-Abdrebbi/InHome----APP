@@ -208,14 +208,14 @@ export default function ClientCreatedScreen({ navigation, route }) {
     }
     navigation?.reset?.({
       index: 0,
-      routes: [{ name: ROUTES?.HOME || 'ClientHome' }],
+      routes: [{ name: 'ClientStack' }],
     });
   };
 
   const handleCompleteProfile = () => {
-    navigation?.navigate?.(ROUTES?.PROFILE || 'AccountProfile', {
-      role: 'CLIENT',
-      lang: locale,
+    navigation?.navigate?.('ClientStack', {
+      screen: ROUTES.PROFILE_ADDRESSES,
+      params: { role: 'CLIENT', lang: locale },
     });
   };
 

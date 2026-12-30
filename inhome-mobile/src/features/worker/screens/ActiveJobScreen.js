@@ -3,6 +3,7 @@ import { Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { MajorelleBottomSheet } from '../../../shared/components/ui/MajorelleBottomSheet';
+import RealMap, { DEFAULT_REGION } from '../../../shared/components/map/RealMap';
 import { ROUTES } from '../../../app/navigation/routes';
 import workerApi from '../api/workerApi';
 
@@ -36,20 +37,46 @@ export default function ActiveJobScreen({ navigation, route }) {
     }
   };
 
+  const clientCoord = {
+    latitude: Number(job?.lat ?? job?.latitude) || DEFAULT_REGION.latitude + 0.009,
+    longitude: Number(job?.lng ?? job?.longitude) || DEFAULT_REGION.longitude + 0.007,
+  };
+  const workerCoord = {
+    latitude: DEFAULT_REGION.latitude,
+    longitude: DEFAULT_REGION.longitude,
+  };
+
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+
+      <RealMap
+        style={StyleSheet.absoluteFill}
+        region={{
+          latitude: (clientCoord.latitude + workerCoord.latitude) / 2,
+          longitude: (clientCoord.longitude + workerCoord.longitude) / 2,
+          latitudeDelta: 0.03,
+          longitudeDelta: 0.03,
+        }}
+        userLocation={clientCoord}
+        userLabel={job.clientName || 'Client'}
+        workers={[
+          {
+            id: 'me_worker',
+            category: job.category || 'plumbing',
+            eta: current.key === 'ARRIVED' ? 'Arrivé' : '4 min',
+            lat: workerCoord.latitude,
+            lng: workerCoord.longitude,
+          },
+        ]}
+        routeCoords={[workerCoord, clientCoord]}
+      />
 
       <View style={[styles.topPillWrap, { paddingTop: Math.max(insets.top, 16) + 8 }]}>
         <View style={styles.topPill}>
           <View style={styles.liveDot} />
           <Text style={styles.topPillText}>{current.label}</Text>
         </View>
-      </View>
-
-      <View style={styles.mapArea}>
-        <MaterialIcons name="navigation" size={40} color="#63F4E0" />
-        <Text style={styles.mapText}>{job.address}</Text>
       </View>
 
       <MajorelleBottomSheet index={0} snapPoints={['46%', '70%']} contentContainerStyle={styles.sheet}>
